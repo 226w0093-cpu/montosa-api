@@ -1,15 +1,19 @@
 <?php
 require_once "conexion.php";
 
-// Consulta para obtener resumen de estatus
-$sqlEstatus = "SELECT c.nombre_estatus, COUNT(e.id_equipo) as total 
+// Consulta para obtener resumen de los 6 estatus oficiales
+$sqlEstatus = "SELECT c.id_estatus, c.nombre_estatus, COUNT(e.id_equipo) as total 
                FROM cat_estatus c 
                LEFT JOIN equipos e ON c.id_estatus = e.id_estatus 
-               GROUP BY c.id_estatus, c.nombre_estatus";
+               WHERE c.id_estatus BETWEEN 1 AND 6
+               GROUP BY c.id_estatus, c.nombre_estatus
+               ORDER BY c.id_estatus ASC";
 $resEstatus = $conn->query($sqlEstatus);
 
-// Consulta general de equipos (adaptada a los nuevos campos de la base de datos)
-$sqlEquipos = "SELECT e.id_equipo, e.numero_serie, e.modelo, e.compania, e.fecha_equipos, e.revisado, s.nombre_estatus, e.observaciones_tecnicas, e.fecha_ultima_modificacion 
+// Consulta general de equipos con ubicación, autor y foto
+$sqlEquipos = "SELECT e.id_equipo, e.numero_serie, e.modelo, e.compania, e.ubicacion, e.registrado_por, 
+                      e.fecha_equipos, e.revisado, e.id_estatus, s.nombre_estatus, 
+                      e.observaciones_tecnicas, e.foto_evidencia, e.fecha_ultima_modificacion 
                FROM equipos e
                LEFT JOIN cat_estatus s ON e.id_estatus = s.id_estatus
                ORDER BY e.fecha_ultima_modificacion DESC";
@@ -21,6 +25,24 @@ $sqlBitacora = "SELECT b.*, u.nombre as nombre_tecnico
                  LEFT JOIN usuarios u ON b.id_usuario_tecnico = u.id_usuario
                  ORDER BY b.fecha_movimiento DESC LIMIT 15";
 $resBitacora = $conn->query($sqlBitacora);
+
+function badgeEstatus($id, $nombre) {
+    $texto = htmlspecialchars(strtoupper($nombre ?? 'REPARACIÓN EN PROCESO'));
+    switch ((int)$id) {
+        case 2: // DISPONIBLE
+            return "<span class='badge bg-success bg-opacity-10 text-success border border-success px-2 py-1'>$texto</span>";
+        case 3: // GARANTÍA
+            return "<span class='badge bg-warning bg-opacity-10 text-dark border border-warning px-2 py-1'>$texto</span>";
+        case 4: // CLIENTE
+            return "<span class='badge bg-primary bg-opacity-10 text-primary border border-primary px-2 py-1'>$texto</span>";
+        case 5: // OBSOLETO
+            return "<span class='badge bg-secondary bg-opacity-10 text-secondary border border-secondary px-2 py-1'>$texto</span>";
+        case 6: // ALMACÉN
+            return "<span class='badge bg-info bg-opacity-10 text-dark border border-info px-2 py-1'>$texto</span>";
+        default: // 1: REPARACIÓN EN PROCESO
+            return "<span class='badge bg-danger bg-opacity-10 text-danger border border-danger px-2 py-1'>$texto</span>";
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -29,30 +51,23 @@ $resBitacora = $conn->query($sqlBitacora);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Montosa - Control de Taller</title>
-    <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     
-    <!-- Estilos Personalizados: Colores Corporativos Montosa (Rojo y Blanco) -->
     <style>
         :root {
             --montosa-rojo: #C8102E;
             --montosa-rojo-oscuro: #9B0920;
             --montosa-gris-fondo: #F8F9FA;
         }
-
         body { 
             background-color: var(--montosa-gris-fondo); 
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
-
-        /* Navbar Rojo Institucional */
         .navbar-montosa { 
             background-color: var(--montosa-rojo); 
             box-shadow: 0 2px 10px rgba(0,0,0,0.15);
         }
-
-        /* Tarjetas de Resumen */
         .card-counter { 
             border-radius: 8px; 
             border: none; 
@@ -60,11 +75,7 @@ $resBitacora = $conn->query($sqlBitacora);
             box-shadow: 0 2px 5px rgba(0,0,0,0.05);
             transition: transform 0.2s;
         }
-        .card-counter:hover {
-            transform: translateY(-3px);
-        }
-
-        /* Botones y Encabezados */
+        .card-counter:hover { transform: translateY(-3px); }
         .btn-montosa-danger {
             background-color: var(--montosa-rojo);
             color: white;
@@ -74,20 +85,23 @@ $resBitacora = $conn->query($sqlBitacora);
             background-color: var(--montosa-rojo-oscuro);
             color: white;
         }
-
         .table-header-montosa {
             background-color: #212529;
             color: white;
         }
-
-        .text-montosa {
-            color: var(--montosa-rojo);
+        .text-montosa { color: var(--montosa-rojo); }
+        .img-evidencia-preview {
+            max-height: 420px;
+            width: auto;
+            max-width: 100%;
+            object-fit: contain;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
         }
     </style>
 </head>
 <body>
 
-    <!-- Navegación Superior con Logo Oficial -->
     <nav class="navbar navbar-expand-lg navbar-dark navbar-montosa mb-4 px-4 py-2">
         <div class="container-fluid">
             <a class="navbar-brand d-flex align-items-center bg-white px-3 py-1 rounded-3 shadow-sm" href="#">
@@ -109,27 +123,27 @@ $resBitacora = $conn->query($sqlBitacora);
 
     <div class="container-fluid px-4">
         
-        <!-- Tarjetas de Resumen de Estatus -->
         <h5 class="mb-3 text-secondary fw-bold"><i class="bi bi-speedometer2 me-1"></i> RESUMEN OPERATIVO DEL TALLER</h5>
         <div class="row mb-4">
             <?php if($resEstatus && $resEstatus->num_rows > 0): ?>
                 <?php while($row = $resEstatus->fetch_assoc()): ?>
-                    <div class="col-md-2 col-sm-4 mb-3">
-                        <div class="card card-counter bg-white p-3 text-center">
-                            <small class="text-muted fw-bold d-block text-truncate"><?php echo htmlspecialchars(strtoupper($row['nombre_estatus'] ?? 'SIN ESTATUS')); ?></small>
-                            <h2 class="fw-bold mb-0 text-montosa"><?php echo $row['total']; ?></h2>
+                    <div class="col-md-2 col-sm-4 col-6 mb-3">
+                        <div class="card card-counter bg-white p-3 text-center h-100">
+                            <small class="text-muted fw-bold d-block text-truncate" title="<?php echo htmlspecialchars(strtoupper($row['nombre_estatus'])); ?>">
+                                <?php echo htmlspecialchars(strtoupper($row['nombre_estatus'])); ?>
+                            </small>
+                            <h2 class="fw-bold mb-0 text-montosa mt-1"><?php echo $row['total']; ?></h2>
                         </div>
                     </div>
                 <?php endwhile; ?>
             <?php endif; ?>
         </div>
 
-        <!-- Tabla Principal de Equipos -->
         <div class="card shadow-sm border-0 rounded-3 mb-5">
-            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center border-bottom">
+            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom">
                 <h5 class="m-0 fw-bold text-dark"><i class="bi bi-journal-check text-montosa me-2"></i> Control de Equipos en Taller</h5>
-                <div class="w-25">
-                    <input type="text" id="buscador" class="form-control form-control-sm border-2" placeholder="🔍 Buscar por serie, compañía o modelo...">
+                <div style="min-width: 280px;">
+                    <input type="text" id="buscador" class="form-control form-control-sm border-2" placeholder="🔍 Buscar serie, ubicación, técnico o estatus...">
                 </div>
             </div>
             <div class="card-body p-0">
@@ -137,29 +151,39 @@ $resBitacora = $conn->query($sqlBitacora);
                     <table class="table table-hover align-middle mb-0" id="tablaEquipos">
                         <thead class="table-header-montosa">
                             <tr>
-                                <th class="ps-3">FECHA EQUIPOS</th>
+                                <th class="ps-3">FECHA</th>
+                                <th>UBICACIÓN</th>
                                 <th>COMPAÑÍA</th>
                                 <th>MODELO</th>
                                 <th>N° SERIE</th>
                                 <th>ESTATUS ACTUAL</th>
-                                <th class="text-center">REVISADO</th>
+                                <th>REGISTRADO POR</th>
+                                <th class="text-center">REV.</th>
                                 <th>OBSERVACIONES</th>
-                                <th>ÚLTIMA ACTUALIZACIÓN</th>
-                                <th class="text-center">ACCIONES</th>
+                                <th>ACTUALIZACIÓN</th>
+                                <th class="text-center">DETALLE / FOTO</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if($resEquipos && $resEquipos->num_rows > 0): ?>
-                                <?php while($e = $resEquipos->fetch_assoc()): ?>
+                                <?php while($e = $resEquipos->fetch_assoc()): 
+                                    $tieneFoto = !empty($e['foto_evidencia']);
+                                ?>
                                     <tr>
                                         <td class="ps-3"><small class="fw-semibold"><?php echo !empty($e['fecha_equipos']) ? date('d/m/Y', strtotime($e['fecha_equipos'])) : '-'; ?></small></td>
+                                        <td>
+                                            <span class="badge bg-dark text-white">
+                                                <i class="bi bi-geo-alt-fill text-danger me-1"></i><?php echo htmlspecialchars($e['ubicacion'] ?? 'Orizaba'); ?>
+                                            </span>
+                                        </td>
                                         <td><span class="badge bg-light text-dark border text-uppercase"><?php echo htmlspecialchars($e['compania'] ?? 'N/A'); ?></span></td>
                                         <td class="fw-semibold"><?php echo htmlspecialchars($e['modelo']); ?></td>
                                         <td class="fw-bold text-montosa"><?php echo htmlspecialchars($e['numero_serie']); ?></td>
+                                        <td><?php echo badgeEstatus($e['id_estatus'], $e['nombre_estatus']); ?></td>
                                         <td>
-                                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger px-2 py-1">
-                                                <?php echo htmlspecialchars(strtoupper($e['nombre_estatus'] ?? 'PENDIENTE')); ?>
-                                            </span>
+                                            <small class="fw-semibold text-dark">
+                                                <i class="bi bi-person-fill text-secondary me-1"></i><?php echo htmlspecialchars($e['registrado_por'] ?? 'Sin especificar'); ?>
+                                            </small>
                                         </td>
                                         <td class="text-center">
                                             <?php if (!empty($e['revisado'])): ?>
@@ -168,16 +192,33 @@ $resBitacora = $conn->query($sqlBitacora);
                                                 <i class="bi bi-circle text-muted fs-5" title="Pendiente de revisión"></i>
                                             <?php endif; ?>
                                         </td>
-                                        <td><small class="text-muted"><?php echo htmlspecialchars($e['observaciones_tecnicas'] ?: 'Sin observaciones registradas'); ?></small></td>
+                                        <td><small class="text-muted"><?php echo htmlspecialchars($e['observaciones_tecnicas'] ?: 'Sin observaciones'); ?></small></td>
                                         <td><small class="text-muted"><?php echo date('d/m/Y h:i A', strtotime($e['fecha_ultima_modificacion'])); ?></small></td>
                                         <td class="text-center">
-                                            <button class="btn btn-sm btn-montosa-danger px-3"><i class="bi bi-eye"></i> Ver</button>
+                                            <button type="button"
+                                                class="btn btn-sm <?php echo $tieneFoto ? 'btn-montosa-danger' : 'btn-outline-secondary'; ?> px-3"
+                                                onclick="verDetalleEquipo(this)"
+                                                data-serie="<?php echo htmlspecialchars($e['numero_serie']); ?>"
+                                                data-modelo="<?php echo htmlspecialchars($e['modelo']); ?>"
+                                                data-compania="<?php echo htmlspecialchars($e['compania'] ?? 'N/A'); ?>"
+                                                data-ubicacion="<?php echo htmlspecialchars($e['ubicacion'] ?? 'Orizaba'); ?>"
+                                                data-estatus="<?php echo htmlspecialchars(strtoupper($e['nombre_estatus'] ?? 'REPARACIÓN EN PROCESO')); ?>"
+                                                data-registrado="<?php echo htmlspecialchars($e['registrado_por'] ?? 'Sin especificar'); ?>"
+                                                data-fecha="<?php echo !empty($e['fecha_equipos']) ? date('d/m/Y', strtotime($e['fecha_equipos'])) : '-'; ?>"
+                                                data-obs="<?php echo htmlspecialchars($e['observaciones_tecnicas'] ?: 'Sin observaciones registradas'); ?>"
+                                                data-foto="<?php echo htmlspecialchars($e['foto_evidencia'] ?? ''); ?>">
+                                                <?php if ($tieneFoto): ?>
+                                                    <i class="bi bi-camera-fill me-1"></i> Foto
+                                                <?php else: ?>
+                                                    <i class="bi bi-eye me-1"></i> Ver
+                                                <?php endif; ?>
+                                            </button>
                                         </td>
                                     </tr>
                                 <?php endwhile; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="9" class="text-center py-5 text-muted">
+                                    <td colspan="11" class="text-center py-5 text-muted">
                                         <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary"></i>
                                         No hay refrigeradores registrados. Los datos aparecerán cuando el técnico sincronice desde la App Móvil.
                                     </td>
@@ -189,7 +230,6 @@ $resBitacora = $conn->query($sqlBitacora);
             </div>
         </div>
 
-        <!-- Nueva Sección: Bitácora Digital de Entradas y Salidas -->
         <div class="card shadow-sm border-0 rounded-3 mb-5">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom border-danger border-2">
                 <h5 class="m-0 fw-bold text-dark">
@@ -245,11 +285,101 @@ $resBitacora = $conn->query($sqlBitacora);
                 </div>
             </div>
         </div>
-
     </div>
 
-    <!-- Script de Filtro Rápido -->
+    <!-- Modal para visualizar detalle y fotografía del equipo -->
+    <div class="modal fade" id="modalDetalleEquipo" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header text-white" style="background-color: var(--montosa-rojo);">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-snow2 me-2"></i>Detalle de Equipo: <span id="modalSerie"></span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <small class="text-muted d-block fw-bold">UBICACIÓN</small>
+                            <span id="modalUbicacion" class="fw-semibold"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted d-block fw-bold">ESTATUS ACTUAL</small>
+                            <span id="modalEstatus" class="fw-semibold text-danger"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted d-block fw-bold">REGISTRADO POR</small>
+                            <span id="modalRegistrado" class="fw-semibold"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted d-block fw-bold">COMPAÑÍA</small>
+                            <span id="modalCompania"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted d-block fw-bold">MODELO</small>
+                            <span id="modalModelo"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted d-block fw-bold">FECHA INSPECCIÓN</small>
+                            <span id="modalFecha"></span>
+                        </div>
+                        <div class="col-12">
+                            <small class="text-muted d-block fw-bold">OBSERVACIONES TÉCNICAS</small>
+                            <p id="modalObs" class="mb-0 bg-light p-2 rounded border"></p>
+                        </div>
+                    </div>
+
+                    <div class="text-center border-top pt-3">
+                        <small class="text-muted d-block fw-bold mb-2">EVIDENCIA FOTOGRÁFICA</small>
+                        <img id="modalFotoImg" src="" alt="Evidencia del equipo" class="img-evidencia-preview d-none">
+                        <div id="modalSinFoto" class="py-4 text-muted bg-light rounded border d-none">
+                            <i class="bi bi-camera-video-off fs-2 d-block mb-1"></i>
+                            Este equipo aún no tiene fotografía adjunta.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        let modalAbierto = false;
+        const modalEl = document.getElementById('modalDetalleEquipo');
+        modalEl.addEventListener('shown.bs.modal', () => { modalAbierto = true; });
+        modalEl.addEventListener('hidden.bs.modal', () => { modalAbierto = false; });
+
+        function verDetalleEquipo(btn) {
+            document.getElementById('modalSerie').textContent = btn.dataset.serie;
+            document.getElementById('modalModelo').textContent = btn.dataset.modelo;
+            document.getElementById('modalCompania').textContent = btn.dataset.compania;
+            document.getElementById('modalUbicacion').textContent = btn.dataset.ubicacion;
+            document.getElementById('modalEstatus').textContent = btn.dataset.estatus;
+            document.getElementById('modalRegistrado').textContent = btn.dataset.registrado;
+            document.getElementById('modalFecha').textContent = btn.dataset.fecha;
+            document.getElementById('modalObs').textContent = btn.dataset.obs;
+
+            const foto = btn.dataset.foto;
+            const imgEl = document.getElementById('modalFotoImg');
+            const sinFotoEl = document.getElementById('modalSinFoto');
+
+            if (foto && foto.trim() !== '') {
+                imgEl.src = foto;
+                imgEl.classList.remove('d-none');
+                sinFotoEl.classList.add('d-none');
+            } else {
+                imgEl.src = '';
+                imgEl.classList.add('d-none');
+                sinFotoEl.classList.remove('d-none');
+            }
+
+            const modal = new bootstrap.Modal(modalEl);
+            modal.show();
+        }
+
         document.getElementById('buscador').addEventListener('keyup', function() {
             let filter = this.value.toLowerCase();
             let rows = document.querySelectorAll('#tablaEquipos tbody tr');
@@ -259,10 +389,9 @@ $resBitacora = $conn->query($sqlBitacora);
             });
         });
 
-        // Actualización automática en tiempo real cada 15 segundos
         setInterval(function() {
             const buscador = document.getElementById('buscador');
-            if (document.activeElement !== buscador && buscador.value.trim() === '') {
+            if (!modalAbierto && document.activeElement !== buscador && buscador.value.trim() === '') {
                 window.location.reload();
             }
         }, 15000);
