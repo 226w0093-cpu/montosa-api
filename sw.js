@@ -1,4 +1,4 @@
-const CACHE_NAME = 'montosa-v4';
+const CACHE_NAME = 'montosa-v5';
 const ASSETS = [
   'app_tecnico.html',
   'libreta_digital.html',
@@ -24,7 +24,6 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
 
-  // Para páginas HTML, intenta descargar primero la versión más reciente de Render
   if (e.request.headers.get('accept')?.includes('text/html')) {
     e.respondWith(
       fetch(e.request)
