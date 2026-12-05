@@ -21,15 +21,11 @@ if (!$datos) {
 $accion = isset($datos['accion']) ? $datos['accion'] : 'equipo';
 
 if ($accion == 'bitacora') {
-    // -----------------------------------------------------------
-    // REGISTRO EN BITÁCORA (Entradas / Salidas del Taller)
-    // -----------------------------------------------------------
     $tipo_movimiento = isset($datos['tipo_movimiento']) ? strtoupper(trim($conn->real_escape_string($datos['tipo_movimiento']))) : 'ENTRADA';
     $numero_serie    = isset($datos['numero_serie']) ? trim($conn->real_escape_string($datos['numero_serie'])) : '';
     $modelo          = isset($datos['modelo']) ? trim($conn->real_escape_string($datos['modelo'])) : '';
     $cliente_id      = isset($datos['cliente_id']) ? trim($conn->real_escape_string($datos['cliente_id'])) : '';
     $origen_destino  = isset($datos['origen_destino']) ? trim($conn->real_escape_string($datos['origen_destino'])) : '';
-    // Acepta 'responsable_traslado' o 'responsable' desde libreta_digital.html
     $responsable_raw = isset($datos['responsable_traslado']) ? $datos['responsable_traslado'] : (isset($datos['responsable']) ? $datos['responsable'] : '');
     $responsable     = trim($conn->real_escape_string($responsable_raw));
     $observaciones   = isset($datos['observaciones']) ? trim($conn->real_escape_string($datos['observaciones'])) : '';
@@ -52,9 +48,6 @@ if ($accion == 'bitacora') {
     }
 
 } else {
-    // -----------------------------------------------------------
-    // REGISTRO O ACTUALIZACIÓN DE EQUIPOS
-    // -----------------------------------------------------------
     $numero_serie   = isset($datos['numero_serie']) ? trim($conn->real_escape_string($datos['numero_serie'])) : '';
     $modelo         = isset($datos['modelo']) ? trim($conn->real_escape_string($datos['modelo'])) : '';
     $compania       = isset($datos['compania']) ? trim($conn->real_escape_string($datos['compania'])) : '';
@@ -63,9 +56,21 @@ if ($accion == 'bitacora') {
     $fecha_equipos  = !empty($datos['fecha_equipos']) ? $conn->real_escape_string($datos['fecha_equipos']) : date('Y-m-d');
     $observaciones  = isset($datos['observaciones_tecnicas']) ? trim($conn->real_escape_string($datos['observaciones_tecnicas'])) : '';
     $registrado_por = isset($datos['registrado_por']) ? trim($conn->real_escape_string($datos['registrado_por'])) : 'Sin especificar';
-    $foto_evidencia = isset($datos['foto_evidencia']) ? trim($conn->real_escape_string($datos['foto_evidencia'])) : '';
 
-    // Validar ubicaciones permitidas (Córdoba, Orizaba, Mega)
+    // Recibir arreglo de múltiples fotos (máximo 5) con retrocompatibilidad de 1 foto
+    $fotos_lista = [];
+    if (isset($datos['fotos_evidencia']) && is_array($datos['fotos_evidencia'])) {
+        foreach (array_slice($datos['fotos_evidencia'], 0, 5) as $f) {
+            if (!empty(trim($f))) {
+                $fotos_lista[] = trim($f);
+            }
+        }
+    } elseif (!empty($datos['foto_evidencia'])) {
+        $fotos_lista[] = trim($datos['foto_evidencia']);
+    }
+
+    $foto_principal_escaped = !empty($fotos_lista[0]) ? $conn->real_escape_string($fotos_lista[0]) : '';
+
     $ubicaciones_validas = ['Córdoba', 'Orizaba', 'Mega'];
     $ubicacion_raw = isset($datos['ubicacion']) ? trim($datos['ubicacion']) : 'Orizaba';
     $ubicacion = in_array($ubicacion_raw, $ubicaciones_validas) ? $conn->real_escape_string($ubicacion_raw) : 'Orizaba';
@@ -79,8 +84,8 @@ if ($accion == 'bitacora') {
     $checkRes = $conn->query($checkSql);
 
     if ($checkRes && $checkRes->num_rows > 0) {
-        // UPDATE (si viene foto nueva la actualiza; si no, conserva la existente)
-        $campo_foto = !empty($foto_evidencia) ? ", foto_evidencia = '$foto_evidencia'" : "";
+        $id_equipo = intval($checkRes->fetch_assoc()['id_equipo']);
+        $campo_foto = !empty($foto_principal_escaped) ? ", foto_evidencia = '$foto_principal_escaped'" : "";
 
         $sql = "UPDATE equipos SET 
                     modelo = '$modelo',
@@ -93,22 +98,35 @@ if ($accion == 'bitacora') {
                     observaciones_tecnicas = '$observaciones',
                     fecha_ultima_modificacion = NOW()
                     $campo_foto
-                WHERE numero_serie = '$numero_serie'";
+                WHERE id_equipo = $id_equipo";
 
         if ($conn->query($sql)) {
+            if (!empty($fotos_lista)) {
+                $conn->query("DELETE FROM fotos_equipo WHERE id_equipo = $id_equipo");
+                foreach ($fotos_lista as $foto_b64) {
+                    $foto_esc = $conn->real_escape_string($foto_b64);
+                    $conn->query("INSERT INTO fotos_equipo (id_equipo, ruta_imagen) VALUES ($id_equipo, '$foto_esc')");
+                }
+            }
             echo json_encode(["status" => "success", "message" => "Equipo actualizado correctamente.", "tipo" => "UPDATE"]);
         } else {
             echo json_encode(["status" => "error", "message" => "Error al actualizar: " . $conn->error]);
         }
     } else {
-        // INSERT
-        $valor_foto = !empty($foto_evidencia) ? "'$foto_evidencia'" : "NULL";
+        $valor_foto = !empty($foto_principal_escaped) ? "'$foto_principal_escaped'" : "NULL";
 
         $sql = "INSERT INTO equipos (numero_serie, modelo, compania, ubicacion, registrado_por, id_estatus, revisado, fecha_equipos, observaciones_tecnicas, foto_evidencia, fecha_registro, fecha_ultima_modificacion) 
                 VALUES ('$numero_serie', '$modelo', '$compania', '$ubicacion', '$registrado_por', $id_estatus, $revisado, '$fecha_equipos', '$observaciones', $valor_foto, NOW(), NOW())";
 
         if ($conn->query($sql)) {
-            echo json_encode(["status" => "success", "message" => "Equipo registrado exitosamente.", "tipo" => "INSERT", "id_equipo" => $conn->insert_id]);
+            $id_equipo = intval($conn->insert_id);
+            if (!empty($fotos_lista) && $id_equipo > 0) {
+                foreach ($fotos_lista as $foto_b64) {
+                    $foto_esc = $conn->real_escape_string($foto_b64);
+                    $conn->query("INSERT INTO fotos_equipo (id_equipo, ruta_imagen) VALUES ($id_equipo, '$foto_esc')");
+                }
+            }
+            echo json_encode(["status" => "success", "message" => "Equipo registrado exitosamente.", "tipo" => "INSERT", "id_equipo" => $id_equipo]);
         } else {
             echo json_encode(["status" => "error", "message" => "Error al insertar: " . $conn->error]);
         }

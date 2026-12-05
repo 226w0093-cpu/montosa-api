@@ -10,7 +10,7 @@ $sqlEstatus = "SELECT c.id_estatus, c.nombre_estatus, COUNT(e.id_equipo) as tota
                ORDER BY c.id_estatus ASC";
 $resEstatus = $conn->query($sqlEstatus);
 
-// Consulta general de equipos con ubicación, autor y foto
+// Consulta general de equipos
 $sqlEquipos = "SELECT e.id_equipo, e.numero_serie, e.modelo, e.compania, e.ubicacion, e.registrado_por, 
                       e.fecha_equipos, e.revisado, e.id_estatus, s.nombre_estatus, 
                       e.observaciones_tecnicas, e.foto_evidencia, e.fecha_ultima_modificacion 
@@ -18,6 +18,21 @@ $sqlEquipos = "SELECT e.id_equipo, e.numero_serie, e.modelo, e.compania, e.ubica
                LEFT JOIN cat_estatus s ON e.id_estatus = s.id_estatus
                ORDER BY e.fecha_ultima_modificacion DESC";
 $resEquipos = $conn->query($sqlEquipos);
+
+// Cargar galería múltiple desde fotos_equipo agrupada por id_equipo
+$galeriaPorEquipo = [];
+$resFotos = $conn->query("SELECT id_equipo, ruta_imagen FROM fotos_equipo ORDER BY id_foto ASC");
+if ($resFotos && $resFotos->num_rows > 0) {
+    while ($f = $resFotos->fetch_assoc()) {
+        $idEq = (int)$f['id_equipo'];
+        if (!isset($galeriaPorEquipo[$idEq])) {
+            $galeriaPorEquipo[$idEq] = [];
+        }
+        if (!empty($f['ruta_imagen'])) {
+            $galeriaPorEquipo[$idEq][] = $f['ruta_imagen'];
+        }
+    }
+}
 
 // Consulta para obtener la Bitácora de Entradas y Salidas (Libreta Digital)
 $sqlBitacora = "SELECT b.*, u.nombre as nombre_tecnico 
@@ -29,17 +44,17 @@ $resBitacora = $conn->query($sqlBitacora);
 function badgeEstatus($id, $nombre) {
     $texto = htmlspecialchars(strtoupper($nombre ?? 'REPARACIÓN EN PROCESO'));
     switch ((int)$id) {
-        case 2: // DISPONIBLE
+        case 2:
             return "<span class='badge bg-success bg-opacity-10 text-success border border-success px-2 py-1'>$texto</span>";
-        case 3: // GARANTÍA
+        case 3:
             return "<span class='badge bg-warning bg-opacity-10 text-dark border border-warning px-2 py-1'>$texto</span>";
-        case 4: // CLIENTE
+        case 4:
             return "<span class='badge bg-primary bg-opacity-10 text-primary border border-primary px-2 py-1'>$texto</span>";
-        case 5: // OBSOLETO
+        case 5:
             return "<span class='badge bg-secondary bg-opacity-10 text-secondary border border-secondary px-2 py-1'>$texto</span>";
-        case 6: // ALMACÉN
+        case 6:
             return "<span class='badge bg-info bg-opacity-10 text-dark border border-info px-2 py-1'>$texto</span>";
-        default: // 1: REPARACIÓN EN PROCESO
+        default:
             return "<span class='badge bg-danger bg-opacity-10 text-danger border border-danger px-2 py-1'>$texto</span>";
     }
 }
@@ -90,13 +105,22 @@ function badgeEstatus($id, $nombre) {
             color: white;
         }
         .text-montosa { color: var(--montosa-rojo); }
-        .img-evidencia-preview {
-            max-height: 420px;
-            width: auto;
-            max-width: 100%;
-            object-fit: contain;
+        .galeria-modal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+        }
+        .galeria-modal-item img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
             border-radius: 8px;
             border: 1px solid #dee2e6;
+            cursor: zoom-in;
+            transition: transform 0.2s;
+        }
+        .galeria-modal-item img:hover {
+            transform: scale(1.02);
         }
     </style>
 </head>
@@ -161,13 +185,19 @@ function badgeEstatus($id, $nombre) {
                                 <th class="text-center">REV.</th>
                                 <th>OBSERVACIONES</th>
                                 <th>ACTUALIZACIÓN</th>
-                                <th class="text-center">DETALLE / FOTO</th>
+                                <th class="text-center">DETALLE / FOTOS</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if($resEquipos && $resEquipos->num_rows > 0): ?>
                                 <?php while($e = $resEquipos->fetch_assoc()): 
-                                    $tieneFoto = !empty($e['foto_evidencia']);
+                                    $idEq = (int)$e['id_equipo'];
+                                    $fotosEq = $galeriaPorEquipo[$idEq] ?? [];
+                                    if (empty($fotosEq) && !empty($e['foto_evidencia'])) {
+                                        $fotosEq = [$e['foto_evidencia']];
+                                    }
+                                    $cantFotos = count($fotosEq);
+                                    $fotosJson = htmlspecialchars(json_encode($fotosEq), ENT_QUOTES, 'UTF-8');
                                 ?>
                                     <tr>
                                         <td class="ps-3"><small class="fw-semibold"><?php echo !empty($e['fecha_equipos']) ? date('d/m/Y', strtotime($e['fecha_equipos'])) : '-'; ?></small></td>
@@ -196,7 +226,7 @@ function badgeEstatus($id, $nombre) {
                                         <td><small class="text-muted"><?php echo date('d/m/Y h:i A', strtotime($e['fecha_ultima_modificacion'])); ?></small></td>
                                         <td class="text-center">
                                             <button type="button"
-                                                class="btn btn-sm <?php echo $tieneFoto ? 'btn-montosa-danger' : 'btn-outline-secondary'; ?> px-3"
+                                                class="btn btn-sm <?php echo $cantFotos > 0 ? 'btn-montosa-danger' : 'btn-outline-secondary'; ?> px-3"
                                                 onclick="verDetalleEquipo(this)"
                                                 data-serie="<?php echo htmlspecialchars($e['numero_serie']); ?>"
                                                 data-modelo="<?php echo htmlspecialchars($e['modelo']); ?>"
@@ -206,9 +236,9 @@ function badgeEstatus($id, $nombre) {
                                                 data-registrado="<?php echo htmlspecialchars($e['registrado_por'] ?? 'Sin especificar'); ?>"
                                                 data-fecha="<?php echo !empty($e['fecha_equipos']) ? date('d/m/Y', strtotime($e['fecha_equipos'])) : '-'; ?>"
                                                 data-obs="<?php echo htmlspecialchars($e['observaciones_tecnicas'] ?: 'Sin observaciones registradas'); ?>"
-                                                data-foto="<?php echo htmlspecialchars($e['foto_evidencia'] ?? ''); ?>">
-                                                <?php if ($tieneFoto): ?>
-                                                    <i class="bi bi-camera-fill me-1"></i> Foto
+                                                data-fotos="<?php echo $fotosJson; ?>">
+                                                <?php if ($cantFotos > 0): ?>
+                                                    <i class="bi bi-images me-1"></i> Fotos (<?php echo $cantFotos; ?>)
                                                 <?php else: ?>
                                                     <i class="bi bi-eye me-1"></i> Ver
                                                 <?php endif; ?>
@@ -287,9 +317,9 @@ function badgeEstatus($id, $nombre) {
         </div>
     </div>
 
-    <!-- Modal para visualizar detalle y fotografía del equipo -->
+    <!-- Modal para visualizar detalle y galería fotográfica del equipo -->
     <div class="modal fade" id="modalDetalleEquipo" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header text-white" style="background-color: var(--montosa-rojo);">
                     <h5 class="modal-title fw-bold">
@@ -329,12 +359,12 @@ function badgeEstatus($id, $nombre) {
                         </div>
                     </div>
 
-                    <div class="text-center border-top pt-3">
-                        <small class="text-muted d-block fw-bold mb-2">EVIDENCIA FOTOGRÁFICA</small>
-                        <img id="modalFotoImg" src="" alt="Evidencia del equipo" class="img-evidencia-preview d-none">
-                        <div id="modalSinFoto" class="py-4 text-muted bg-light rounded border d-none">
+                    <div class="border-top pt-3">
+                        <small class="text-muted d-block fw-bold mb-2 text-center" id="tituloGaleriaModal">EVIDENCIA FOTOGRÁFICA</small>
+                        <div id="modalGaleriaGrid" class="galeria-modal-grid d-none"></div>
+                        <div id="modalSinFoto" class="py-4 text-center text-muted bg-light rounded border d-none">
                             <i class="bi bi-camera-video-off fs-2 d-block mb-1"></i>
-                            Este equipo aún no tiene fotografía adjunta.
+                            Este equipo aún no tiene fotografías adjuntas.
                         </div>
                     </div>
                 </div>
@@ -352,6 +382,11 @@ function badgeEstatus($id, $nombre) {
         modalEl.addEventListener('shown.bs.modal', () => { modalAbierto = true; });
         modalEl.addEventListener('hidden.bs.modal', () => { modalAbierto = false; });
 
+        function abrirFotoCompleta(src) {
+            const win = window.open();
+            win.document.write(`<body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;height:100vh;"><img src="${src}" style="max-width:100%;max-height:100%;"></body>`);
+        }
+
         function verDetalleEquipo(btn) {
             document.getElementById('modalSerie').textContent = btn.dataset.serie;
             document.getElementById('modalModelo').textContent = btn.dataset.modelo;
@@ -362,17 +397,30 @@ function badgeEstatus($id, $nombre) {
             document.getElementById('modalFecha').textContent = btn.dataset.fecha;
             document.getElementById('modalObs').textContent = btn.dataset.obs;
 
-            const foto = btn.dataset.foto;
-            const imgEl = document.getElementById('modalFotoImg');
-            const sinFotoEl = document.getElementById('modalSinFoto');
+            let fotos = [];
+            try {
+                fotos = JSON.parse(btn.dataset.fotos || '[]');
+            } catch (e) {
+                fotos = [];
+            }
 
-            if (foto && foto.trim() !== '') {
-                imgEl.src = foto;
-                imgEl.classList.remove('d-none');
+            const gridEl = document.getElementById('modalGaleriaGrid');
+            const sinFotoEl = document.getElementById('modalSinFoto');
+            const tituloGaleria = document.getElementById('tituloGaleriaModal');
+
+            if (fotos.length > 0) {
+                tituloGaleria.textContent = `EVIDENCIA FOTOGRÁFICA (${fotos.length} ${fotos.length === 1 ? 'FOTO' : 'FOTOS'}) — Clic para ampliar`;
+                gridEl.innerHTML = fotos.map((src, idx) => `
+                    <div class="galeria-modal-item">
+                        <img src="${src}" alt="Evidencia ${idx + 1}" onclick="abrirFotoCompleta(this.src)">
+                    </div>
+                `).join('');
+                gridEl.classList.remove('d-none');
                 sinFotoEl.classList.add('d-none');
             } else {
-                imgEl.src = '';
-                imgEl.classList.add('d-none');
+                tituloGaleria.textContent = 'EVIDENCIA FOTOGRÁFICA';
+                gridEl.innerHTML = '';
+                gridEl.classList.add('d-none');
                 sinFotoEl.classList.remove('d-none');
             }
 
