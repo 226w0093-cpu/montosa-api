@@ -203,15 +203,16 @@
 
                 <!-- Estatus Operativo (6 estatus oficiales) -->
                 <div class="mb-3">
-                    <label class="form-label fw-semibold small">ESTATUS OPERATIVO (*)</label>
-                    <select id="id_estatus" class="form-select form-select-lg" required>
+                   <label class="form-label fw-semibold small">ESTATUS OPERATIVO (*)</label>
+                   <select id="id_estatus" class="form-select form-select-lg" required>
                         <option value="1">REPARACIÓN EN PROCESO</option>
                         <option value="2">DISPONIBLE</option>
                         <option value="3">GARANTÍA</option>
                         <option value="4">CLIENTE</option>
                         <option value="5">OBSOLETO</option>
                         <option value="6">ALMACÉN</option>
-                    </select>
+                        <option value="7">CONFINAMIENTO</option>
+                   </select>
                 </div>
 
                 <!-- Interruptor Único de Revisado -->
@@ -303,7 +304,8 @@
         3: "GARANTÍA",
         4: "CLIENTE",
         5: "OBSOLETO",
-        6: "ALMACÉN"
+        6: "ALMACÉN",
+        7: "CONFINAMIENTO"
     };
 
     const estatusColores = {
@@ -312,7 +314,8 @@
         3: "bg-warning text-dark",
         4: "bg-primary text-white",
         5: "bg-secondary text-white",
-        6: "bg-info text-dark"
+        6: "bg-info text-dark",
+        7: "bg-dark text-white"
     };
 
     function obtenerFechaLocal() {

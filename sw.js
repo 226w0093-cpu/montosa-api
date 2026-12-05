@@ -1,4 +1,4 @@
-const CACHE_NAME = 'montosa-v6';
+const CACHE_NAME = 'montosa-v7';
 const ASSETS = [
   'app_tecnico.html',
   'libreta_digital.html',
