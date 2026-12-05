@@ -5,7 +5,7 @@ require_once "conexion.php";
 $sqlEstatus = "SELECT c.id_estatus, c.nombre_estatus, COUNT(e.id_equipo) as total 
                FROM cat_estatus c 
                LEFT JOIN equipos e ON c.id_estatus = e.id_estatus 
-               WHERE c.id_estatus BETWEEN 1 AND 6
+               WHERE c.id_estatus BETWEEN 1 AND 7
                GROUP BY c.id_estatus, c.nombre_estatus
                ORDER BY c.id_estatus ASC";
 $resEstatus = $conn->query($sqlEstatus);
@@ -54,6 +54,8 @@ function badgeEstatus($id, $nombre) {
             return "<span class='badge bg-secondary bg-opacity-10 text-secondary border border-secondary px-2 py-1'>$texto</span>";
         case 6:
             return "<span class='badge bg-info bg-opacity-10 text-dark border border-info px-2 py-1'>$texto</span>";
+        case 7:
+            return "<span class='badge bg-dark text-white px-2 py-1'>$texto</span>";
         default:
             return "<span class='badge bg-danger bg-opacity-10 text-danger border border-danger px-2 py-1'>$texto</span>";
     }

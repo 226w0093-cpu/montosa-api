@@ -3,29 +3,26 @@ include 'conexion.php';
 
 // Cabeceras para forzar la descarga en formato Excel (.xls)
 header('Content-Type: application/vnd.ms-excel; charset=utf-8');
-header('Content-Disposition: attachment; filename="Reporte_Semanal_Montosa_' . date('Y-m-d') . '.xls"');
+header('Content-Disposition: attachment; filename="Reporte_General_Montosa_' . date('Y-m-d') . '.xls"');
 header('Pragma: no-cache');
 header('Expires: 0');
 
-// Mapeo oficial de IDs de estatus (6 estados)
+// Mapeo oficial de IDs de estatus (7 estados)
 $catalogo_estatus = [
     1 => 'REPARACIÓN EN PROCESO',
     2 => 'DISPONIBLE',
     3 => 'GARANTÍA',
     4 => 'CLIENTE',
     5 => 'OBSOLETO',
-    6 => 'ALMACÉN'
+    6 => 'ALMACÉN',
+    7 => 'CONFINAMIENTO'
 ];
 
-// LÓGICA SQL: Filtra desde el viernes de la semana pasada hasta el viernes de la semana actual
+// Exportar TODOS los registros de la tabla equipos ordenados del más reciente al más antiguo
 $query = "SELECT numero_serie, compania, modelo, ubicacion, registrado_por, id_estatus, revisado, fecha_equipos, observaciones_tecnicas,
                  CASE WHEN foto_evidencia IS NOT NULL AND foto_evidencia != '' THEN 'SÍ' ELSE 'NO' END AS tiene_foto
           FROM equipos 
-          WHERE fecha_equipos BETWEEN 
-                DATE_SUB(DATE_ADD(CURDATE(), INTERVAL (5 - DAYOFWEEK(CURDATE())) DAY), INTERVAL 7 DAY) 
-                AND 
-                DATE_ADD(CURDATE(), INTERVAL (5 - DAYOFWEEK(CURDATE())) DAY)
-          ORDER BY fecha_equipos DESC";
+          ORDER BY fecha_ultima_modificacion DESC, id_equipo DESC";
 
 $result = $conn->query($query);
 ?>
@@ -64,7 +61,7 @@ $result = $conn->query($query);
         <?php else: ?>
             <tr>
                 <td colspan="10" style="text-align: center; font-weight: bold;">
-                    No hay registros de inspecciones realizados en el rango del viernes pasado a este viernes.
+                    No hay registros de equipos en la base de datos.
                 </td>
             </tr>
         <?php endif; ?>
