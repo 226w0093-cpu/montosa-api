@@ -75,12 +75,39 @@
             font-size: 1.25rem;
             display: block;
         }
-        .preview-foto-box {
-            max-height: 220px;
-            width: 100%;
-            object-fit: cover;
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 8px;
+        }
+        .preview-item {
+            position: relative;
             border-radius: 8px;
+            overflow: hidden;
             border: 1px solid #dee2e6;
+            aspect-ratio: 1 / 1;
+            background: #fff;
+        }
+        .preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .btn-del-foto {
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            background: rgba(200, 16, 46, 0.9);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
         }
     </style>
 </head>
@@ -136,7 +163,7 @@
                 <!-- Registrado por -->
                 <div class="mb-3">
                     <label class="form-label fw-semibold small">REGISTRADO POR (NOMBRE DEL TÉCNICO) (*)</label>
-                    <input type="text" id="registrado_por" class="form-control form-control-lg" placeholder="Escribe tu nombre" required>
+                    <input type="text" id="registrado_por" class="form-control form-control-lg" placeholder="Ej: Juan Pérez" required>
                 </div>
 
                 <!-- Ubicación -->
@@ -195,22 +222,27 @@
                     </label>
                 </div>
 
-                <!-- Evidencia Fotográfica (Solo Galería) -->
+                <!-- Evidencia Fotográfica Múltiple (3 a 5 fotos de Galería) -->
                 <div class="mb-3 p-3 bg-light rounded border">
-                    <label class="form-label fw-semibold small d-block mb-2">
-                        <i class="bi bi-images text-danger me-1"></i> EVIDENCIA FOTOGRÁFICA DEL ENFRIADOR
-                    </label>
-                    <input type="file" id="inputFoto" accept="image/*" class="d-none" onchange="procesarFoto(event)">
-                    <button type="button" onclick="document.getElementById('inputFoto').click()" class="btn btn-outline-danger w-100 fw-bold py-2">
-                        <i class="bi bi-images me-1"></i> Seleccionar Foto de Galería
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-semibold small m-0">
+                            <i class="bi bi-images text-danger me-1"></i> EVIDENCIA FOTOGRÁFICA
+                        </label>
+                        <span class="badge bg-dark" id="contadorFotos">0 / 5 fotos</span>
+                    </div>
+
+                    <input type="file" id="inputFoto" accept="image/*" multiple class="d-none" onchange="procesarFotos(event)">
+                    <button type="button" id="btnAgregarFotos" onclick="document.getElementById('inputFoto').click()" class="btn btn-outline-danger w-100 fw-bold py-2">
+                        <i class="bi bi-images me-1"></i> Seleccionar Fotos de Galería (3 a 5)
                     </button>
                     <small class="text-muted d-block mt-1 text-center" style="font-size: 0.75rem;">
-                        Toma primero la foto con la cámara de tu celular y selecciónala aquí.
+                        Puedes seleccionar de 3 a 5 fotos a la vez o ir agregándolas una por una.
                     </small>
-                    <div id="contenedorPreviewFoto" class="mt-2 d-none text-center">
-                        <img id="imgPreviewFoto" src="" alt="Vista previa" class="preview-foto-box mb-2">
-                        <button type="button" onclick="quitarFoto()" class="btn btn-sm btn-outline-secondary">
-                            <i class="bi bi-trash"></i> Quitar foto
+
+                    <div id="contenedorPreviewFoto" class="mt-3 d-none">
+                        <div id="gridPreviewFotos" class="preview-grid mb-2"></div>
+                        <button type="button" onclick="quitarTodasLasFotos()" class="btn btn-sm btn-outline-secondary w-100">
+                            <i class="bi bi-trash"></i> Quitar todas las fotos
                         </button>
                     </div>
                 </div>
@@ -262,7 +294,8 @@
 
 <script>
     const API_URL = 'api_montosa/sync.php';
-    let fotoBase64Actual = '';
+    const MAX_FOTOS = 5;
+    let fotosActuales = []; // Arreglo de imágenes Base64
 
     const estatusTexto = {
         1: "REPARACIÓN EN PROCESO",
@@ -303,44 +336,103 @@
         document.getElementById('badgeTecnicoHeader').innerHTML = `<i class="bi bi-person-fill text-danger"></i> ${nombre || 'Técnico'}`;
     });
 
-    // Compresión automática de imagen de galería a máx 800px JPEG 0.65 (~70KB)
-    function procesarFoto(event) {
-        const file = event.target.files[0];
-        if (!file) return;
+    // Comprimir una imagen File a Base64 (máx 640px, JPEG 0.55 ~40KB)
+    function comprimirArchivoImagen(file) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 640;
+                    let width = img.width;
+                    let height = img.height;
 
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            const img = new Image();
-            img.onload = function() {
-                const canvas = document.createElement('canvas');
-                const maxW = 800;
-                let width = img.width;
-                let height = img.height;
+                    if (width > maxW) {
+                        height = Math.round((height * maxW) / width);
+                        width = maxW;
+                    }
 
-                if (width > maxW) {
-                    height = Math.round((height * maxW) / width);
-                    width = maxW;
-                }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
 
-                canvas.width = width;
-                canvas.height = height;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, width, height);
-
-                fotoBase64Actual = canvas.toDataURL('image/jpeg', 0.65);
-                document.getElementById('imgPreviewFoto').src = fotoBase64Actual;
-                document.getElementById('contenedorPreviewFoto').classList.remove('d-none');
+                    resolve(canvas.toDataURL('image/jpeg', 0.55));
+                };
+                img.src = e.target.result;
             };
-            img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
+            reader.readAsDataURL(file);
+        });
     }
 
-    function quitarFoto() {
-        fotoBase64Actual = '';
+    // Procesar selección múltiple (hasta 5 fotos)
+    async function procesarFotos(event) {
+        const archivos = Array.from(event.target.files || []);
+        if (archivos.length === 0) return;
+
+        const espacioDisponible = MAX_FOTOS - fotosActuales.length;
+        if (espacioDisponible <= 0) {
+            alert(`Ya alcanzaste el límite máximo de ${MAX_FOTOS} fotos por enfriador.`);
+            event.target.value = '';
+            return;
+        }
+
+        if (archivos.length > espacioDisponible) {
+            alert(`Solo se agregarán ${espacioDisponible} foto(s) para no superar el máximo de ${MAX_FOTOS}.`);
+        }
+
+        const seleccionadas = archivos.slice(0, espacioDisponible);
+        for (const archivo of seleccionadas) {
+            if (!archivo.type.startsWith('image/')) continue;
+            const base64 = await comprimirArchivoImagen(archivo);
+            fotosActuales.push(base64);
+        }
+
+        event.target.value = '';
+        renderizarPreviewFotos();
+    }
+
+    function renderizarPreviewFotos() {
+        const contenedor = document.getElementById('contenedorPreviewFoto');
+        const grid = document.getElementById('gridPreviewFotos');
+        const contador = document.getElementById('contadorFotos');
+        const btnAgregar = document.getElementById('btnAgregarFotos');
+
+        contador.textContent = `${fotosActuales.length} / ${MAX_FOTOS} fotos`;
+        btnAgregar.disabled = fotosActuales.length >= MAX_FOTOS;
+
+        if (fotosActuales.length === 0) {
+            contenedor.classList.add('d-none');
+            grid.innerHTML = '';
+            return;
+        }
+
+        contenedor.classList.remove('d-none');
+        grid.innerHTML = '';
+
+        fotosActuales.forEach((src, idx) => {
+            const div = document.createElement('div');
+            div.className = 'preview-item';
+            div.innerHTML = `
+                <img src="${src}" alt="Foto ${idx + 1}">
+                <button type="button" class="btn-del-foto" onclick="quitarFotoIndividual(${idx})" title="Eliminar foto">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            `;
+            grid.appendChild(div);
+        });
+    }
+
+    function quitarFotoIndividual(index) {
+        fotosActuales.splice(index, 1);
+        renderizarPreviewFotos();
+    }
+
+    function quitarTodasLasFotos() {
+        fotosActuales = [];
         document.getElementById('inputFoto').value = '';
-        document.getElementById('imgPreviewFoto').src = '';
-        document.getElementById('contenedorPreviewFoto').classList.add('d-none');
+        renderizarPreviewFotos();
     }
 
     function cambiarPestana(pestana) {
@@ -388,16 +480,25 @@
     document.getElementById('formTaller').addEventListener('submit', async function(e) {
         e.preventDefault();
 
+        // Validar mínimo 3 fotos si adjuntó imágenes (opcional si no adjunta ninguna)
+        if (fotosActuales.length > 0 && fotosActuales.length < 3) {
+            const continuar = confirm(`Has seleccionado solo ${fotosActuales.length} foto(s) (se recomiendan de 3 a 5). ¿Deseas guardar así de todas formas?`);
+            if (!continuar) return;
+        }
+
         const nombreTecnico = document.getElementById('registrado_por').value.trim();
         localStorage.setItem('montosa_nombre_tecnico', nombreTecnico);
 
         let indexEdit = parseInt(document.getElementById('editIndex').value);
         let historial = JSON.parse(localStorage.getItem('montosa_pendientes') || '[]');
 
-        // Si está editando y no seleccionó foto nueva, conservar la que ya tenía en memoria
-        let fotoParaGuardar = fotoBase64Actual;
-        if (!fotoParaGuardar && indexEdit >= 0 && historial[indexEdit]?.foto_evidencia) {
-            fotoParaGuardar = historial[indexEdit].foto_evidencia;
+        let listaFotosGuardar = [...fotosActuales];
+        if (listaFotosGuardar.length === 0 && indexEdit >= 0) {
+            if (Array.isArray(historial[indexEdit]?.fotos_evidencia) && historial[indexEdit].fotos_evidencia.length > 0) {
+                listaFotosGuardar = historial[indexEdit].fotos_evidencia;
+            } else if (historial[indexEdit]?.foto_evidencia) {
+                listaFotosGuardar = [historial[indexEdit].foto_evidencia];
+            }
         }
 
         let registro = {
@@ -411,7 +512,8 @@
             id_estatus: parseInt(document.getElementById('id_estatus').value),
             revisado: document.getElementById('revisado').checked ? 1 : 0,
             observaciones_tecnicas: document.getElementById('observaciones').value.trim(),
-            foto_evidencia: fotoParaGuardar,
+            foto_evidencia: listaFotosGuardar[0] || '',
+            fotos_evidencia: listaFotosGuardar,
             sincronizado: false
         };
 
@@ -429,7 +531,8 @@
         try {
             localStorage.setItem('montosa_pendientes', JSON.stringify(historial));
         } catch (err) {
-            historial = historial.map((item, idx) => idx > 0 && item.sincronizado ? { ...item, foto_evidencia: '' } : item);
+            // Liberar caché de fotos de registros ya sincronizados anteriormente
+            historial = historial.map((item, idx) => idx > 0 && item.sincronizado ? { ...item, foto_evidencia: '', fotos_evidencia: [] } : item);
             localStorage.setItem('montosa_pendientes', JSON.stringify(historial));
         }
 
@@ -467,6 +570,17 @@
                 ? '<span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-cloud-check-fill"></i> En Panel</span>'
                 : '<span class="badge bg-warning-subtle text-dark border border-warning"><i class="bi bi-cloud-arrow-up"></i> Pendiente</span>';
 
+            let fotosItem = Array.isArray(item.fotos_evidencia) && item.fotos_evidencia.length > 0
+                ? item.fotos_evidencia
+                : (item.foto_evidencia ? [item.foto_evidencia] : []);
+
+            let galeriaHtml = '';
+            if (fotosItem.length > 0) {
+                galeriaHtml = `<div class="preview-grid mb-2">` +
+                    fotosItem.map((src, idx) => `<div class="preview-item"><img src="${src}" alt="Evidencia ${idx + 1}"></div>`).join('') +
+                    `</div>`;
+            }
+
             let card = document.createElement('div');
             card.className = "card mb-2 border border-secondary-subtle shadow-sm";
             card.innerHTML = `
@@ -476,6 +590,7 @@
                             <h6 class="fw-bold text-danger m-0">${item.numero_serie}</h6>
                             ${syncBadge}
                             <span class="badge bg-dark text-white ms-1"><i class="bi bi-geo-alt-fill text-danger"></i> ${item.ubicacion || 'Orizaba'}</span>
+                            ${fotosItem.length > 0 ? `<span class="badge bg-secondary ms-1"><i class="bi bi-camera-fill"></i> ${fotosItem.length}</span>` : ''}
                         </div>
                         <span class="badge ${badgeClass}">${estatusTexto[item.id_estatus] || 'REPARACIÓN EN PROCESO'}</span>
                     </div>
@@ -490,7 +605,7 @@
                         <b>Registrado por:</b> ${item.registrado_por || 'Sin especificar'}
                     </p>
                     ${item.observaciones_tecnicas ? `<p class="small bg-light p-2 rounded mb-2 border"><i>${item.observaciones_tecnicas}</i></p>` : ''}
-                    ${item.foto_evidencia ? `<img src="${item.foto_evidencia}" class="preview-foto-box mb-2" alt="Evidencia">` : ''}
+                    ${galeriaHtml}
                     
                     <button onclick="prepararEdicion(${realIndex})" class="btn btn-outline-danger btn-sm w-100 fw-bold">
                         <i class="bi bi-pencil-square me-1"></i> Cambiar Estatus / Editar
@@ -518,13 +633,14 @@
         document.getElementById('revisado').checked = item.revisado === 1;
         document.getElementById('observaciones').value = item.observaciones_tecnicas || '';
 
-        if (item.foto_evidencia) {
-            fotoBase64Actual = item.foto_evidencia;
-            document.getElementById('imgPreviewFoto').src = item.foto_evidencia;
-            document.getElementById('contenedorPreviewFoto').classList.remove('d-none');
+        if (Array.isArray(item.fotos_evidencia) && item.fotos_evidencia.length > 0) {
+            fotosActuales = [...item.fotos_evidencia];
+        } else if (item.foto_evidencia) {
+            fotosActuales = [item.foto_evidencia];
         } else {
-            quitarFoto();
+            fotosActuales = [];
         }
+        renderizarPreviewFotos();
 
         document.getElementById('bannerEdicion').classList.remove('d-none');
         document.getElementById('tituloFormulario').innerHTML = '<i class="bi bi-pencil-square me-1"></i> Actualizar Estatus del Enfriador';
@@ -540,7 +656,7 @@
         document.getElementById('formTaller').reset();
         document.getElementById('registrado_por').value = nombreActual;
         document.getElementById('fecha_equipos').value = obtenerFechaLocal();
-        quitarFoto();
+        quitarTodasLasFotos();
         document.getElementById('bannerEdicion').classList.add('d-none');
         document.getElementById('tituloFormulario').innerHTML = '<i class="bi bi-tools me-1"></i> Datos del Refrigerador';
         document.getElementById('btnGuardar').innerHTML = '<i class="bi bi-hdd-fill me-1"></i> GUARDAR EN CELULAR (OFFLINE)';
