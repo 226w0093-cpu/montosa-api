@@ -1,4 +1,10 @@
 <?php
+session_start();
+if (!isset($_SESSION['usuario_id'])) {
+    header("Location: login.php");
+    exit();
+}
+
 include 'conexion.php';
 
 // Cabeceras para forzar la descarga en formato Excel (.xls)

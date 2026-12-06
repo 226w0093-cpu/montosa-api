@@ -1,7 +1,14 @@
 <?php
-require_once "conexion.php";
+session_start();
+if (!isset($_SESSION['usuario_id'])) {
+    header("Location: login.php");
+    exit();
+}
 
-// Consulta para obtener resumen de los 6 estatus oficiales
+require_once "conexion.php";
+$nombreUsuario = $_SESSION['usuario_nombre'] ?? 'Jefe Administrativo Servir';
+
+// Consulta para obtener resumen de los 7 estatus oficiales
 $sqlEstatus = "SELECT c.id_estatus, c.nombre_estatus, COUNT(e.id_equipo) as total 
                FROM cat_estatus c 
                LEFT JOIN equipos e ON c.id_estatus = e.id_estatus 
@@ -136,24 +143,39 @@ function badgeEstatus($id, $nombre) {
                     TALLER DE REFRIGERACIÓN
                 </span>
             </a>
-            <div class="ms-auto d-flex align-items-center">
-                <span class="text-white me-3 d-none d-md-inline fw-semibold">
-                    <i class="bi bi-person-badge-fill me-1"></i> Jefe Administrativo Servir
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <span class="text-white me-2 d-none d-md-inline fw-semibold">
+                    <i class="bi bi-person-badge-fill me-1"></i> <?php echo htmlspecialchars($nombreUsuario); ?>
                 </span>
                 <a href="exportar_excel.php" class="btn btn-light btn-sm fw-bold text-danger border-0 shadow-sm px-3">
                     <i class="bi bi-file-earmark-excel-fill text-success me-1"></i> Exportar a Excel
+                </a>
+                <a href="logout.php" class="btn btn-outline-light btn-sm fw-bold px-3" title="Cerrar Sesión">
+                    <i class="bi bi-box-arrow-right"></i> Salir
                 </a>
             </div>
         </div>
     </nav>
 
     <div class="container-fluid px-4">
+
+        <?php if (isset($_GET['msg']) && $_GET['msg'] === 'actualizado'): ?>
+            <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i> <strong>¡Equipo actualizado!</strong> Los cambios del enfriador se guardaron correctamente en la nube.
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        <?php elseif (isset($_GET['msg']) && $_GET['msg'] === 'error'): ?>
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> No se pudo actualizar el equipo (verifica que el número de serie no esté duplicado).
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        <?php endif; ?>
         
         <h5 class="mb-3 text-secondary fw-bold"><i class="bi bi-speedometer2 me-1"></i> RESUMEN OPERATIVO DEL TALLER</h5>
         <div class="row mb-4">
             <?php if($resEstatus && $resEstatus->num_rows > 0): ?>
                 <?php while($row = $resEstatus->fetch_assoc()): ?>
-                    <div class="col-md-2 col-sm-4 col-6 mb-3">
+                    <div class="col-lg col-md-3 col-sm-4 col-6 mb-3">
                         <div class="card card-counter bg-white p-3 text-center h-100">
                             <small class="text-muted fw-bold d-block text-truncate" title="<?php echo htmlspecialchars(strtoupper($row['nombre_estatus'])); ?>">
                                 <?php echo htmlspecialchars(strtoupper($row['nombre_estatus'])); ?>
@@ -187,7 +209,7 @@ function badgeEstatus($id, $nombre) {
                                 <th class="text-center">REV.</th>
                                 <th>OBSERVACIONES</th>
                                 <th>ACTUALIZACIÓN</th>
-                                <th class="text-center">DETALLE / FOTOS</th>
+                                <th class="text-center">ACCIONES / FOTOS</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -228,21 +250,23 @@ function badgeEstatus($id, $nombre) {
                                         <td><small class="text-muted"><?php echo date('d/m/Y h:i A', strtotime($e['fecha_ultima_modificacion'])); ?></small></td>
                                         <td class="text-center">
                                             <button type="button"
-                                                class="btn btn-sm <?php echo $cantFotos > 0 ? 'btn-montosa-danger' : 'btn-outline-secondary'; ?> px-3"
+                                                class="btn btn-sm <?php echo $cantFotos > 0 ? 'btn-montosa-danger' : 'btn-outline-dark'; ?> px-3"
                                                 onclick="verDetalleEquipo(this)"
+                                                data-id="<?php echo $idEq; ?>"
                                                 data-serie="<?php echo htmlspecialchars($e['numero_serie']); ?>"
                                                 data-modelo="<?php echo htmlspecialchars($e['modelo']); ?>"
                                                 data-compania="<?php echo htmlspecialchars($e['compania'] ?? 'N/A'); ?>"
                                                 data-ubicacion="<?php echo htmlspecialchars($e['ubicacion'] ?? 'Orizaba'); ?>"
-                                                data-estatus="<?php echo htmlspecialchars(strtoupper($e['nombre_estatus'] ?? 'REPARACIÓN EN PROCESO')); ?>"
+                                                data-idestatus="<?php echo (int)$e['id_estatus']; ?>"
+                                                data-revisado="<?php echo (int)$e['revisado']; ?>"
                                                 data-registrado="<?php echo htmlspecialchars($e['registrado_por'] ?? 'Sin especificar'); ?>"
                                                 data-fecha="<?php echo !empty($e['fecha_equipos']) ? date('d/m/Y', strtotime($e['fecha_equipos'])) : '-'; ?>"
-                                                data-obs="<?php echo htmlspecialchars($e['observaciones_tecnicas'] ?: 'Sin observaciones registradas'); ?>"
+                                                data-obs="<?php echo htmlspecialchars($e['observaciones_tecnicas'] ?? ''); ?>"
                                                 data-fotos="<?php echo $fotosJson; ?>">
                                                 <?php if ($cantFotos > 0): ?>
-                                                    <i class="bi bi-images me-1"></i> Fotos (<?php echo $cantFotos; ?>)
+                                                    <i class="bi bi-pencil-square me-1"></i> Editar / Fotos (<?php echo $cantFotos; ?>)
                                                 <?php else: ?>
-                                                    <i class="bi bi-eye me-1"></i> Ver
+                                                    <i class="bi bi-pencil-square me-1"></i> Editar / Ver
                                                 <?php endif; ?>
                                             </button>
                                         </td>
@@ -319,47 +343,87 @@ function badgeEstatus($id, $nombre) {
         </div>
     </div>
 
-    <!-- Modal para visualizar detalle y galería fotográfica del equipo -->
+    <!-- Modal para editar serie/estatus y visualizar galería fotográfica del equipo -->
     <div class="modal fade" id="modalDetalleEquipo" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header text-white" style="background-color: var(--montosa-rojo);">
                     <h5 class="modal-title fw-bold">
-                        <i class="bi bi-snow2 me-2"></i>Detalle de Equipo: <span id="modalSerie"></span>
+                        <i class="bi bi-snow2 me-2"></i>Control y Detalle de Equipo: <span id="modalSerie"></span>
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row g-3 mb-3">
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <small class="text-muted d-block fw-bold">UBICACIÓN</small>
                             <span id="modalUbicacion" class="fw-semibold"></span>
                         </div>
-                        <div class="col-md-4">
-                            <small class="text-muted d-block fw-bold">ESTATUS ACTUAL</small>
-                            <span id="modalEstatus" class="fw-semibold text-danger"></span>
-                        </div>
-                        <div class="col-md-4">
-                            <small class="text-muted d-block fw-bold">REGISTRADO POR</small>
-                            <span id="modalRegistrado" class="fw-semibold"></span>
-                        </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <small class="text-muted d-block fw-bold">COMPAÑÍA</small>
                             <span id="modalCompania"></span>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <small class="text-muted d-block fw-bold">MODELO</small>
                             <span id="modalModelo"></span>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <small class="text-muted d-block fw-bold">FECHA INSPECCIÓN</small>
                             <span id="modalFecha"></span>
                         </div>
-                        <div class="col-12">
-                            <small class="text-muted d-block fw-bold">OBSERVACIONES TÉCNICAS</small>
-                            <p id="modalObs" class="mb-0 bg-light p-2 rounded border"></p>
+                        <div class="col-md-12">
+                            <small class="text-muted d-block fw-bold">REGISTRADO POR</small>
+                            <span id="modalRegistrado" class="fw-semibold"></span>
                         </div>
                     </div>
+
+                    <!-- Formulario Administrativo para Editar Serie, Estatus y Observaciones -->
+                    <form method="POST" action="actualizar_estatus.php" class="bg-light p-3 rounded border border-danger-subtle mb-4">
+                        <h6 class="fw-bold text-danger mb-3">
+                            <i class="bi bi-shield-lock-fill me-1"></i> ACTUALIZACIÓN ADMINISTRATIVA DEL EQUIPO
+                        </h6>
+                        <input type="hidden" name="id_equipo" id="editIdEquipo">
+
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold small">NÚMERO DE SERIE</label>
+                                <input type="text" name="numero_serie" id="editNumeroSerie" class="form-control fw-bold text-uppercase" required>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold small">ESTATUS DEL ENFRIADOR</label>
+                                <select name="id_estatus" id="editIdEstatus" class="form-select fw-semibold" required>
+                                    <option value="1">REPARACIÓN EN PROCESO</option>
+                                    <option value="2">DISPONIBLE</option>
+                                    <option value="3">GARANTÍA</option>
+                                    <option value="4">CLIENTE</option>
+                                    <option value="5">OBSOLETO</option>
+                                    <option value="6">ALMACÉN</option>
+                                    <option value="7">CONFINAMIENTO</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-3">
+                                <div class="form-check form-switch p-2 bg-white rounded border">
+                                    <input class="form-check-input ms-0 me-2" type="checkbox" name="revisado" id="editRevisado" value="1">
+                                    <label class="form-check-label fw-bold small" for="editRevisado">
+                                        MARCAR REVISADO
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-montosa-danger w-100 fw-bold">
+                                    <i class="bi bi-save-fill me-1"></i> Guardar
+                                </button>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-bold small">OBSERVACIONES TÉCNICAS / ADMINISTRATIVAS</label>
+                                <textarea name="observaciones_tecnicas" id="editObs" class="form-control" rows="2" placeholder="Escribe observaciones o motivo del cambio..."></textarea>
+                            </div>
+                        </div>
+                    </form>
 
                     <div class="border-top pt-3">
                         <small class="text-muted d-block fw-bold mb-2 text-center" id="tituloGaleriaModal">EVIDENCIA FOTOGRÁFICA</small>
@@ -394,10 +458,15 @@ function badgeEstatus($id, $nombre) {
             document.getElementById('modalModelo').textContent = btn.dataset.modelo;
             document.getElementById('modalCompania').textContent = btn.dataset.compania;
             document.getElementById('modalUbicacion').textContent = btn.dataset.ubicacion;
-            document.getElementById('modalEstatus').textContent = btn.dataset.estatus;
             document.getElementById('modalRegistrado').textContent = btn.dataset.registrado;
             document.getElementById('modalFecha').textContent = btn.dataset.fecha;
-            document.getElementById('modalObs').textContent = btn.dataset.obs;
+
+            // Llenar formulario de edición administrativa
+            document.getElementById('editIdEquipo').value = btn.dataset.id;
+            document.getElementById('editNumeroSerie').value = btn.dataset.serie;
+            document.getElementById('editIdEstatus').value = btn.dataset.idestatus || 1;
+            document.getElementById('editRevisado').checked = parseInt(btn.dataset.revisado) === 1;
+            document.getElementById('editObs').value = btn.dataset.obs || '';
 
             let fotos = [];
             try {

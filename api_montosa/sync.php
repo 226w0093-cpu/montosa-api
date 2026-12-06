@@ -48,6 +48,8 @@ if ($accion == 'bitacora') {
     }
 
 } else {
+    $id_equipo_req  = isset($datos['id_equipo']) ? intval($datos['id_equipo']) : 0;
+    $serie_anterior = isset($datos['serie_anterior']) ? trim($conn->real_escape_string($datos['serie_anterior'])) : '';
     $numero_serie   = isset($datos['numero_serie']) ? trim($conn->real_escape_string($datos['numero_serie'])) : '';
     $modelo         = isset($datos['modelo']) ? trim($conn->real_escape_string($datos['modelo'])) : '';
     $compania       = isset($datos['compania']) ? trim($conn->real_escape_string($datos['compania'])) : '';
@@ -80,14 +82,26 @@ if ($accion == 'bitacora') {
         exit();
     }
 
-    $checkSql = "SELECT id_equipo FROM equipos WHERE numero_serie = '$numero_serie'";
-    $checkRes = $conn->query($checkSql);
+    // Buscar el equipo por ID, por serie anterior (si se corrigió error de dedo) o por serie actual
+    $id_equipo = 0;
+    if ($id_equipo_req > 0) {
+        $resId = $conn->query("SELECT id_equipo FROM equipos WHERE id_equipo = $id_equipo_req LIMIT 1");
+        if ($resId && $resId->num_rows > 0) $id_equipo = $id_equipo_req;
+    }
+    if ($id_equipo === 0 && !empty($serie_anterior)) {
+        $resAnt = $conn->query("SELECT id_equipo FROM equipos WHERE numero_serie = '$serie_anterior' LIMIT 1");
+        if ($resAnt && $resAnt->num_rows > 0) $id_equipo = intval($resAnt->fetch_assoc()['id_equipo']);
+    }
+    if ($id_equipo === 0) {
+        $checkRes = $conn->query("SELECT id_equipo FROM equipos WHERE numero_serie = '$numero_serie' LIMIT 1");
+        if ($checkRes && $checkRes->num_rows > 0) $id_equipo = intval($checkRes->fetch_assoc()['id_equipo']);
+    }
 
-    if ($checkRes && $checkRes->num_rows > 0) {
-        $id_equipo = intval($checkRes->fetch_assoc()['id_equipo']);
+    if ($id_equipo > 0) {
         $campo_foto = !empty($foto_principal_escaped) ? ", foto_evidencia = '$foto_principal_escaped'" : "";
 
         $sql = "UPDATE equipos SET 
+                    numero_serie = '$numero_serie',
                     modelo = '$modelo',
                     compania = '$compania',
                     ubicacion = '$ubicacion',
@@ -108,7 +122,7 @@ if ($accion == 'bitacora') {
                     $conn->query("INSERT INTO fotos_equipo (id_equipo, ruta_imagen) VALUES ($id_equipo, '$foto_esc')");
                 }
             }
-            echo json_encode(["status" => "success", "message" => "Equipo actualizado correctamente.", "tipo" => "UPDATE"]);
+            echo json_encode(["status" => "success", "message" => "Equipo actualizado correctamente.", "tipo" => "UPDATE", "id_equipo" => $id_equipo]);
         } else {
             echo json_encode(["status" => "error", "message" => "Error al actualizar: " . $conn->error]);
         }
