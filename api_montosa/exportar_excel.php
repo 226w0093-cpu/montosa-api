@@ -13,7 +13,7 @@ header('Content-Disposition: attachment; filename="Reporte_General_Montosa_' . d
 header('Pragma: no-cache');
 header('Expires: 0');
 
-// Mapeo oficial de IDs de estatus (7 estados)
+// Mapeo oficial de IDs de estatus (8 estados)
 $catalogo_estatus = [
     1 => 'REPARACIÓN EN PROCESO',
     2 => 'DISPONIBLE',
@@ -21,7 +21,8 @@ $catalogo_estatus = [
     4 => 'CLIENTE',
     5 => 'OBSOLETO',
     6 => 'ALMACÉN',
-    7 => 'CONFINAMIENTO'
+    7 => 'CONFINAMIENTO',
+    8 => 'PRÉSTAMO'
 ];
 
 // Exportar TODOS los registros de la tabla equipos ordenados del más reciente al más antiguo

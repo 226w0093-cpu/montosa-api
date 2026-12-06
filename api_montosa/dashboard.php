@@ -8,11 +8,11 @@ if (!isset($_SESSION['usuario_id'])) {
 require_once "conexion.php";
 $nombreUsuario = $_SESSION['usuario_nombre'] ?? 'Jefe Administrativo Servir';
 
-// Consulta para obtener resumen de los 7 estatus oficiales
+// Consulta para obtener resumen de los 8 estatus oficiales
 $sqlEstatus = "SELECT c.id_estatus, c.nombre_estatus, COUNT(e.id_equipo) as total 
                FROM cat_estatus c 
                LEFT JOIN equipos e ON c.id_estatus = e.id_estatus 
-               WHERE c.id_estatus BETWEEN 1 AND 7
+               WHERE c.id_estatus BETWEEN 1 AND 8
                GROUP BY c.id_estatus, c.nombre_estatus
                ORDER BY c.id_estatus ASC";
 $resEstatus = $conn->query($sqlEstatus);
@@ -63,6 +63,8 @@ function badgeEstatus($id, $nombre) {
             return "<span class='badge bg-info bg-opacity-10 text-dark border border-info px-2 py-1'>$texto</span>";
         case 7:
             return "<span class='badge bg-dark text-white px-2 py-1'>$texto</span>";
+        case 8:
+            return "<span class='badge text-white px-2 py-1' style='background-color: #6f42c1;'>$texto</span>";
         default:
             return "<span class='badge bg-danger bg-opacity-10 text-danger border border-danger px-2 py-1'>$texto</span>";
     }
@@ -175,7 +177,7 @@ function badgeEstatus($id, $nombre) {
         <div class="row mb-4">
             <?php if($resEstatus && $resEstatus->num_rows > 0): ?>
                 <?php while($row = $resEstatus->fetch_assoc()): ?>
-                    <div class="col-lg col-md-3 col-sm-4 col-6 mb-3">
+                    <div class="col-xl col-md-3 col-sm-4 col-6 mb-3">
                         <div class="card card-counter bg-white p-3 text-center h-100">
                             <small class="text-muted fw-bold d-block text-truncate" title="<?php echo htmlspecialchars(strtoupper($row['nombre_estatus'])); ?>">
                                 <?php echo htmlspecialchars(strtoupper($row['nombre_estatus'])); ?>
@@ -400,6 +402,7 @@ function badgeEstatus($id, $nombre) {
                                     <option value="5">OBSOLETO</option>
                                     <option value="6">ALMACÉN</option>
                                     <option value="7">CONFINAMIENTO</option>
+                                    <option value="8">PRÉSTAMO</option>
                                 </select>
                             </div>
 
@@ -420,7 +423,7 @@ function badgeEstatus($id, $nombre) {
 
                             <div class="col-12">
                                 <label class="form-label fw-bold small">OBSERVACIONES TÉCNICAS / ADMINISTRATIVAS</label>
-                                <textarea name="observaciones_tecnicas" id="editObs" class="form-control" rows="2" placeholder="Escribe observaciones o motivo del cambio..."></textarea>
+                                <textarea name="observaciones_tecnicas" id="editObs" class="form-control" rows="2" placeholder="Escribe observaciones o motivo del cambio (ej. cliente al que se presta)..."></textarea>
                             </div>
                         </div>
                     </form>
