@@ -201,7 +201,7 @@
                     <input type="date" id="fecha_equipos" class="form-control form-control-lg" required>
                 </div>
 
-                <!-- Estatus Operativo (6 estatus oficiales) -->
+                <!-- Estatus Operativo (7 estatus oficiales) -->
                 <div class="mb-3">
                    <label class="form-label fw-semibold small">ESTATUS OPERATIVO (*)</label>
                    <select id="id_estatus" class="form-select form-select-lg" required>
@@ -296,7 +296,7 @@
 <script>
     const API_URL = 'api_montosa/sync.php';
     const MAX_FOTOS = 5;
-    let fotosActuales = []; // Arreglo de imágenes Base64
+    let fotosActuales = [];
 
     const estatusTexto = {
         1: "REPARACIÓN EN PROCESO",
@@ -339,7 +339,6 @@
         document.getElementById('badgeTecnicoHeader').innerHTML = `<i class="bi bi-person-fill text-danger"></i> ${nombre || 'Técnico'}`;
     });
 
-    // Comprimir una imagen File a Base64 (máx 640px, JPEG 0.55 ~40KB)
     function comprimirArchivoImagen(file) {
         return new Promise((resolve) => {
             const reader = new FileReader();
@@ -369,7 +368,6 @@
         });
     }
 
-    // Procesar selección múltiple (hasta 5 fotos)
     async function procesarFotos(event) {
         const archivos = Array.from(event.target.files || []);
         if (archivos.length === 0) return;
@@ -483,7 +481,6 @@
     document.getElementById('formTaller').addEventListener('submit', async function(e) {
         e.preventDefault();
 
-        // Validar mínimo 3 fotos si adjuntó imágenes (opcional si no adjunta ninguna)
         if (fotosActuales.length > 0 && fotosActuales.length < 3) {
             const continuar = confirm(`Has seleccionado solo ${fotosActuales.length} foto(s) (se recomiendan de 3 a 5). ¿Deseas guardar así de todas formas?`);
             if (!continuar) return;
@@ -504,8 +501,13 @@
             }
         }
 
+        const serieAnterior = (indexEdit >= 0 && historial[indexEdit]) ? historial[indexEdit].numero_serie : '';
+        const idEquipoGuardado = (indexEdit >= 0 && historial[indexEdit]?.id_equipo) ? historial[indexEdit].id_equipo : 0;
+
         let registro = {
             accion: "equipo",
+            id_equipo: idEquipoGuardado,
+            serie_anterior: serieAnterior,
             registrado_por: nombreTecnico,
             ubicacion: document.getElementById('ubicacion').value,
             numero_serie: document.getElementById('num_serie').value.trim().toUpperCase(),
@@ -525,6 +527,8 @@
         } else {
             let existeIdx = historial.findIndex(item => item.numero_serie === registro.numero_serie);
             if (existeIdx >= 0) {
+                registro.id_equipo = historial[existeIdx].id_equipo || 0;
+                registro.serie_anterior = historial[existeIdx].numero_serie;
                 historial[existeIdx] = registro;
             } else {
                 historial.unshift(registro);
@@ -534,7 +538,6 @@
         try {
             localStorage.setItem('montosa_pendientes', JSON.stringify(historial));
         } catch (err) {
-            // Liberar caché de fotos de registros ya sincronizados anteriormente
             historial = historial.map((item, idx) => idx > 0 && item.sincronizado ? { ...item, foto_evidencia: '', fotos_evidencia: [] } : item);
             localStorage.setItem('montosa_pendientes', JSON.stringify(historial));
         }
@@ -611,7 +614,7 @@
                     ${galeriaHtml}
                     
                     <button onclick="prepararEdicion(${realIndex})" class="btn btn-outline-danger btn-sm w-100 fw-bold">
-                        <i class="bi bi-pencil-square me-1"></i> Cambiar Estatus / Editar
+                        <i class="bi bi-pencil-square me-1"></i> Editar Datos / Cambiar Estatus
                     </button>
                 </div>
             `;
@@ -628,7 +631,7 @@
         document.getElementById('registrado_por').value = item.registrado_por || localStorage.getItem('montosa_nombre_tecnico') || '';
         document.getElementById('ubicacion').value = item.ubicacion || 'Orizaba';
         document.getElementById('num_serie').value = item.numero_serie;
-        document.getElementById('num_serie').readOnly = true;
+        document.getElementById('num_serie').readOnly = false;
         document.getElementById('compania').value = item.compania;
         document.getElementById('modelo').value = item.modelo;
         document.getElementById('fecha_equipos').value = item.fecha_equipos;
@@ -646,7 +649,7 @@
         renderizarPreviewFotos();
 
         document.getElementById('bannerEdicion').classList.remove('d-none');
-        document.getElementById('tituloFormulario').innerHTML = '<i class="bi bi-pencil-square me-1"></i> Actualizar Estatus del Enfriador';
+        document.getElementById('tituloFormulario').innerHTML = '<i class="bi bi-pencil-square me-1"></i> Editar Datos / Estatus del Enfriador';
         document.getElementById('btnGuardar').innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> GUARDAR CAMBIOS (ACTUALIZAR)';
 
         cambiarPestana('registro');
@@ -708,6 +711,10 @@
                 let resultado = await respuesta.json();
                 if (resultado.status === 'success') {
                     historial[i].sincronizado = true;
+                    if (resultado.id_equipo) {
+                        historial[i].id_equipo = resultado.id_equipo;
+                    }
+                    historial[i].serie_anterior = historial[i].numero_serie;
                     enviados++;
                 } else {
                     errores++;
