@@ -449,6 +449,10 @@ function badgeEstatus($id, $nombre) {
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        if (window.location.search.includes('msg=')) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
         let modalAbierto = false;
         const modalEl = document.getElementById('modalDetalleEquipo');
         modalEl.addEventListener('shown.bs.modal', () => { modalAbierto = true; });
@@ -517,7 +521,7 @@ function badgeEstatus($id, $nombre) {
         setInterval(function() {
             const buscador = document.getElementById('buscador');
             if (!modalAbierto && document.activeElement !== buscador && buscador.value.trim() === '') {
-                window.location.reload();
+                window.location.href = 'dashboard.php';
             }
         }, 15000);
     </script>
