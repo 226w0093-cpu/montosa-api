@@ -194,7 +194,13 @@
                 <div class="row">
                     <div class="col-6 mb-3">
                         <label class="form-label fw-semibold small">COMPAÑÍA (*)</label>
-                        <input type="text" id="compania" class="form-control form-control-lg" placeholder="Ej: HEINEKEN, INDIO" required>
+                        <select id="compania" class="form-select form-select-lg" required>
+                            <option value="">Selecciona...</option>
+                            <option value="CERVEZA">CERVEZA</option>
+                            <option value="BONAFONT">BONAFONT</option>
+                            <option value="PEÑAFIEL">PEÑAFIEL</option>
+                            <option value="NOVOHIELO">NOVOHIELO</option>
+                        </select>
                     </div>
                     <div class="col-6 mb-3">
                         <label class="form-label fw-semibold small">MODELO (*)</label>
@@ -522,7 +528,7 @@
             ubicacion: document.getElementById('ubicacion').value,
             numero_serie: document.getElementById('num_serie').value.trim().toUpperCase(),
             modelo: document.getElementById('modelo').value.trim(),
-            compania: document.getElementById('compania').value.trim(),
+            compania: document.getElementById('compania').value.trim().toUpperCase(),
             fecha_equipos: document.getElementById('fecha_equipos').value,
             id_estatus: parseInt(document.getElementById('id_estatus').value),
             revisado: document.getElementById('revisado').checked ? 1 : 0,
@@ -642,7 +648,14 @@
         document.getElementById('ubicacion').value = item.ubicacion || 'Orizaba';
         document.getElementById('num_serie').value = item.numero_serie;
         document.getElementById('num_serie').readOnly = false;
-        document.getElementById('compania').value = item.compania;
+
+        const selCompania = document.getElementById('compania');
+        const valCompania = (item.compania || '').toUpperCase();
+        if (valCompania && !Array.from(selCompania.options).some(opt => opt.value === valCompania)) {
+            selCompania.add(new Option(valCompania, valCompania));
+        }
+        selCompania.value = valCompania;
+
         document.getElementById('modelo').value = item.modelo;
         document.getElementById('fecha_equipos').value = item.fecha_equipos;
         document.getElementById('id_estatus').value = item.id_estatus;
