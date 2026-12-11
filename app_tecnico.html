@@ -5,9 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Montosa - App Técnico</title>
     
-    <!-- Configuración PWA -->
+    <!-- Configuración PWA y iOS -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#C8102E">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Montosa Taller">
     <link rel="apple-touch-icon" href="img/icon-192.png">
 
     <!-- Bootstrap 5 CSS -->
@@ -109,6 +112,10 @@
             justify-content: center;
             padding: 0;
         }
+        .badge-repare {
+            background-color: #fd7e14;
+            color: #ffffff;
+        }
     </style>
 </head>
 <body>
@@ -201,13 +208,14 @@
                     <input type="date" id="fecha_equipos" class="form-control form-control-lg" required>
                 </div>
 
-                <!-- Estatus Operativo (7 estatus oficiales) -->
+                <!-- Estatus Operativo (8 estatus oficiales para técnico) -->
                 <div class="mb-3">
                    <label class="form-label fw-semibold small">ESTATUS OPERATIVO (*)</label>
                    <select id="id_estatus" class="form-select form-select-lg" required>
                         <option value="1">REPARACIÓN EN PROCESO</option>
-                        <option value="2">DISPONIBLE</option>
+                        <option value="2">HABILITADO</option>
                         <option value="3">GARANTÍA</option>
+                        <option value="9">REPARE</option>
                         <option value="4">CLIENTE</option>
                         <option value="5">OBSOLETO</option>
                         <option value="6">ALMACÉN</option>
@@ -300,12 +308,13 @@
 
     const estatusTexto = {
         1: "REPARACIÓN EN PROCESO",
-        2: "DISPONIBLE",
+        2: "HABILITADO",
         3: "GARANTÍA",
         4: "CLIENTE",
         5: "OBSOLETO",
         6: "ALMACÉN",
-        7: "CONFINAMIENTO"
+        7: "CONFINAMIENTO",
+        9: "REPARE"
     };
 
     const estatusColores = {
@@ -315,7 +324,8 @@
         4: "bg-primary text-white",
         5: "bg-secondary text-white",
         6: "bg-info text-dark",
-        7: "bg-dark text-white"
+        7: "bg-dark text-white",
+        9: "badge-repare"
     };
 
     function obtenerFechaLocal() {
