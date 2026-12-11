@@ -8,11 +8,11 @@ if (!isset($_SESSION['usuario_id'])) {
 require_once "conexion.php";
 $nombreUsuario = $_SESSION['usuario_nombre'] ?? 'Jefe Administrativo Servir';
 
-// Consulta para obtener resumen de los 8 estatus oficiales
+// Consulta para obtener resumen de los 9 estatus oficiales
 $sqlEstatus = "SELECT c.id_estatus, c.nombre_estatus, COUNT(e.id_equipo) as total 
                FROM cat_estatus c 
                LEFT JOIN equipos e ON c.id_estatus = e.id_estatus 
-               WHERE c.id_estatus BETWEEN 1 AND 8
+               WHERE c.id_estatus BETWEEN 1 AND 9
                GROUP BY c.id_estatus, c.nombre_estatus
                ORDER BY c.id_estatus ASC";
 $resEstatus = $conn->query($sqlEstatus);
@@ -65,6 +65,8 @@ function badgeEstatus($id, $nombre) {
             return "<span class='badge bg-dark text-white px-2 py-1'>$texto</span>";
         case 8:
             return "<span class='badge text-white px-2 py-1' style='background-color: #6f42c1;'>$texto</span>";
+        case 9:
+            return "<span class='badge text-white px-2 py-1' style='background-color: #fd7e14;'>$texto</span>";
         default:
             return "<span class='badge bg-danger bg-opacity-10 text-danger border border-danger px-2 py-1'>$texto</span>";
     }
@@ -396,8 +398,9 @@ function badgeEstatus($id, $nombre) {
                                 <label class="form-label fw-bold small">ESTATUS DEL ENFRIADOR</label>
                                 <select name="id_estatus" id="editIdEstatus" class="form-select fw-semibold" required>
                                     <option value="1">REPARACIÓN EN PROCESO</option>
-                                    <option value="2">DISPONIBLE</option>
+                                    <option value="2">HABILITADO</option>
                                     <option value="3">GARANTÍA</option>
+                                    <option value="9">REPARE</option>
                                     <option value="4">CLIENTE</option>
                                     <option value="5">OBSOLETO</option>
                                     <option value="6">ALMACÉN</option>

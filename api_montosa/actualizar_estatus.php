@@ -14,7 +14,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $revisado = isset($_POST['revisado']) ? 1 : 0;
     $observaciones = trim($conn->real_escape_string($_POST['observaciones_tecnicas'] ?? ''));
 
-    if ($id_equipo > 0 && !empty($numero_serie) && $id_estatus >= 1 && $id_estatus <= 8) {
+    if ($id_equipo > 0 && !empty($numero_serie) && $id_estatus >= 1 && $id_estatus <= 9) {
         $sql = "UPDATE equipos SET 
                     numero_serie = '$numero_serie',
                     id_estatus = $id_estatus,
