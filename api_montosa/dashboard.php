@@ -453,6 +453,13 @@ function badgeEstatus($id, $nombre) {
             window.history.replaceState({}, document.title, window.location.pathname);
         }
 
+        // Restaurar posición exacta del scroll después de actualizarse automáticamente
+        const scrollGuardado = sessionStorage.getItem('montosa_scroll_y');
+        if (scrollGuardado !== null) {
+            window.scrollTo(0, parseInt(scrollGuardado, 10));
+            sessionStorage.removeItem('montosa_scroll_y');
+        }
+
         let modalAbierto = false;
         const modalEl = document.getElementById('modalDetalleEquipo');
         modalEl.addEventListener('shown.bs.modal', () => { modalAbierto = true; });
@@ -522,12 +529,14 @@ function badgeEstatus($id, $nombre) {
             });
         });
 
+        // Actualizar cada 60 segundos conservando la posición exacta donde estás viendo
         setInterval(function() {
             const buscador = document.getElementById('buscador');
             if (!modalAbierto && document.activeElement !== buscador && buscador.value.trim() === '') {
+                sessionStorage.setItem('montosa_scroll_y', window.scrollY);
                 window.location.href = 'dashboard.php';
             }
-        }, 15000);
+        }, 60000);
     </script>
 </body>
 </html>
