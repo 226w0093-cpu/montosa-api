@@ -509,11 +509,15 @@ function badgeEstatus($id, $nombre) {
             modal.show();
         }
 
+        function quitarAcentos(str) {
+            return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        }
+
         document.getElementById('buscador').addEventListener('keyup', function() {
-            let filter = this.value.toLowerCase();
+            let filter = quitarAcentos(this.value);
             let rows = document.querySelectorAll('#tablaEquipos tbody tr');
             rows.forEach(row => {
-                let text = row.textContent.toLowerCase();
+                let text = quitarAcentos(row.textContent);
                 row.style.display = text.includes(filter) ? '' : 'none';
             });
         });
