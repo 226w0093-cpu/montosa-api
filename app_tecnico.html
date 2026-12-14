@@ -25,7 +25,7 @@
         body {
             background-color: #F4F6F9;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            padding-bottom: 75px;
+            padding-bottom: 80px;
         }
         .header-app {
             background-color: var(--montosa-rojo);
@@ -66,9 +66,10 @@
         }
         .bottom-nav .nav-link {
             color: #6c757d;
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             text-align: center;
-            padding: 8px 0;
+            padding: 8px 4px;
+            flex: 1;
         }
         .bottom-nav .nav-link.active {
             color: var(--montosa-rojo);
@@ -137,26 +138,26 @@
         <div class="bg-white d-inline-block px-3 py-1 rounded-3 shadow-sm mb-2">
             <img src="img/logo_montosa.png" alt="Montosa Logo" height="35" onerror="this.style.display='none'">
         </div>
-        <h6 class="m-0 fw-bold">CONTROL DE INSPECCIÓN TÉCNICA</h6>
+        <h6 class="m-0 fw-bold">CONTROL DE INSPECCIÓN Y REFACCIONES</h6>
     </div>
 
     <div class="container px-3">
 
-        <!-- Pestaña 1: Formulario de Registro / Edición -->
-        <div id="sec-registro" class="tab-content-item">
-            <!-- Botón de Sincronización Diferida -->
-            <div class="card card-custom p-3 mb-3 bg-light border-start border-4 border-danger">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="m-0 fw-bold text-dark">Pendientes de Sincronizar</h6>
-                        <small class="text-muted">Guardados en memoria interna: <b id="cantPendientes" class="text-danger">0</b></small>
-                    </div>
-                    <button onclick="sincronizarConServidor()" class="btn btn-sm btn-success fw-bold px-3">
-                        <i class="bi bi-cloud-upload-fill"></i> Sincronizar
-                    </button>
+        <!-- Tarjeta Global de Sincronización Diferida -->
+        <div class="card card-custom p-3 mb-3 bg-light border-start border-4 border-danger">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="m-0 fw-bold text-dark">Pendientes de Sincronizar</h6>
+                    <small class="text-muted">En memoria del celular: <b id="cantPendientes" class="text-danger">0</b></small>
                 </div>
+                <button onclick="sincronizarConServidor()" class="btn btn-sm btn-success fw-bold px-3">
+                    <i class="bi bi-cloud-upload-fill"></i> Sincronizar
+                </button>
             </div>
+        </div>
 
+        <!-- Pestaña 1: Formulario de Registro / Edición de Enfriador -->
+        <div id="sec-registro" class="tab-content-item">
             <!-- Banner Modo Edición -->
             <div id="bannerEdicion" class="alert alert-warning border-warning d-flex justify-content-between align-items-center d-none mb-3">
                 <span class="small fw-bold text-dark">✏️ Editando/Actualizando Enfriador</span>
@@ -297,9 +298,83 @@
             </div>
         </div>
 
+        <!-- Pestaña 3: Vales de Refacciones de Almacén -->
+        <div id="sec-refacciones" class="tab-content-item d-none">
+            <form id="formValeRefaccion" class="card card-custom p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                    <h6 class="fw-bold text-danger m-0">
+                        <i class="bi bi-box-seam-fill me-1"></i> Vale de Refacciones (Almacén)
+                    </h6>
+                    <button type="button" onclick="actualizarCatalogoRefacciones(false)" class="btn btn-sm btn-outline-dark fw-bold">
+                        <i class="bi bi-arrow-clockwise"></i> Actualizar Stock
+                    </button>
+                </div>
+
+                <!-- Selector de Refacción -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">REFACCIÓN SOLICITADA (*)</label>
+                    <select id="vale_id_refaccion" class="form-select form-select-lg" required onchange="actualizarInfoStockSeleccionado()">
+                        <option value="">Cargando catálogo de almacén...</option>
+                    </select>
+                    <div id="infoStockPieza" class="small mt-1 fw-bold text-muted"></div>
+                </div>
+
+                <!-- Folio de Vale y Cantidad -->
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <label class="form-label fw-semibold small">FOLIO DE VALE (*)</label>
+                        <input type="text" id="vale_folio" class="form-control form-control-lg text-uppercase" placeholder="Ej: V-0145" required>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label class="form-label fw-semibold small">CANTIDAD TOMADA (*)</label>
+                        <input type="number" id="vale_cantidad" class="form-control form-control-lg fw-bold" min="1" value="1" required>
+                    </div>
+                </div>
+
+                <!-- Quién solicita y Puesto -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">NOMBRE DE QUIEN SOLICITA (*)</label>
+                    <input type="text" id="vale_solicitante" class="form-control form-control-lg" placeholder="Ej: Carlos López" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">PUESTO / ÁREA (*)</label>
+                    <select id="vale_rol" class="form-select form-select-lg" required>
+                        <option value="Técnico Taller">Técnico Taller</option>
+                        <option value="Ayudante">Ayudante</option>
+                        <option value="Técnico de Ruta">Técnico de Ruta</option>
+                    </select>
+                </div>
+
+                <!-- Serie de Enfriador (Opcional) -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">N° SERIE DE ENFRIADOR (OPCIONAL)</label>
+                    <input type="text" id="vale_serie_enfriador" class="form-control form-control-lg text-uppercase" placeholder="Ej: FC3789002234">
+                </div>
+
+                <!-- Observaciones -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">OBSERVACIONES</label>
+                    <input type="text" id="vale_observaciones" class="form-control" placeholder="Ej: Cambio por falla en enfriamiento">
+                </div>
+
+                <button type="submit" class="btn btn-montosa btn-lg w-100 py-3 shadow">
+                    <i class="bi bi-receipt-cutoff me-1"></i> REGISTRAR VALE Y DESCONTAR
+                </button>
+            </form>
+
+            <!-- Historial local de vales registrados en este dispositivo -->
+            <div class="card card-custom p-3 mb-3">
+                <h6 class="fw-bold text-dark mb-3 border-bottom pb-2">
+                    <i class="bi bi-clock-history text-danger me-1"></i> Vales Registrados en este Celular
+                </h6>
+                <div id="listaValesLocales"></div>
+            </div>
+        </div>
+
     </div>
 
-    <!-- Navegación Inferior -->
+    <!-- Navegación Inferior (3 pestañas) -->
     <nav class="bottom-nav">
         <div class="d-flex justify-content-around">
             <a href="#" class="nav-link active" id="btnNavRegistro" onclick="cambiarPestana('registro')">
@@ -310,6 +385,10 @@
                 <i class="bi bi-journal-check"></i>
                 Libreta Digital
             </a>
+            <a href="#" class="nav-link" id="btnNavRefacciones" onclick="cambiarPestana('refacciones')">
+                <i class="bi bi-box-seam-fill"></i>
+                Vales / Stock
+            </a>
         </div>
     </nav>
 
@@ -317,6 +396,7 @@
     const API_URL = 'api_montosa/sync.php';
     const MAX_FOTOS = 5;
     let fotosActuales = [];
+    let catalogoRefacciones = JSON.parse(localStorage.getItem('montosa_catalogo_refacciones') || '[]');
 
     const estatusTexto = {
         1: "REPARACIÓN EN PROCESO",
@@ -354,12 +434,16 @@
     const tecnicoGuardado = localStorage.getItem('montosa_nombre_tecnico') || '';
     if (tecnicoGuardado) {
         document.getElementById('registrado_por').value = tecnicoGuardado;
+        document.getElementById('vale_solicitante').value = tecnicoGuardado;
         document.getElementById('badgeTecnicoHeader').innerHTML = `<i class="bi bi-person-fill text-danger"></i> ${tecnicoGuardado}`;
     }
 
     document.getElementById('registrado_por').addEventListener('input', function() {
         const nombre = this.value.trim();
         localStorage.setItem('montosa_nombre_tecnico', nombre);
+        if (!document.getElementById('vale_solicitante').value.trim()) {
+            document.getElementById('vale_solicitante').value = nombre;
+        }
         document.getElementById('badgeTecnicoHeader').innerHTML = `<i class="bi bi-person-fill text-danger"></i> ${nombre || 'Técnico'}`;
     });
 
@@ -463,20 +547,35 @@
     function cambiarPestana(pestana) {
         const secRegistro = document.getElementById('sec-registro');
         const secLibreta = document.getElementById('sec-libreta');
+        const secRefacciones = document.getElementById('sec-refacciones');
+
         const btnRegistro = document.getElementById('btnNavRegistro');
         const btnLibreta = document.getElementById('btnNavLibreta');
+        const btnRefacciones = document.getElementById('btnNavRefacciones');
+
+        secRegistro.classList.add('d-none');
+        secLibreta.classList.add('d-none');
+        secRefacciones.classList.add('d-none');
+
+        btnRegistro.classList.remove('active');
+        btnLibreta.classList.remove('active');
+        btnRefacciones.classList.remove('active');
 
         if (pestana === 'registro') {
             secRegistro.classList.remove('d-none');
-            secLibreta.classList.add('d-none');
             btnRegistro.classList.add('active');
-            btnLibreta.classList.remove('active');
-        } else {
-            secRegistro.classList.add('d-none');
+        } else if (pestana === 'libreta') {
             secLibreta.classList.remove('d-none');
-            btnRegistro.classList.remove('active');
             btnLibreta.classList.add('active');
             cargarLibretaDigital();
+        } else if (pestana === 'refacciones') {
+            secRefacciones.classList.remove('d-none');
+            btnRefacciones.classList.add('active');
+            renderizarSelectRefacciones();
+            renderizarValesLocales();
+            if (navigator.onLine) {
+                actualizarCatalogoRefacciones(true);
+            }
         }
     }
 
@@ -486,6 +585,7 @@
             badge.className = "status-badge bg-success text-white fw-bold";
             badge.innerHTML = '<i class="bi bi-wifi"></i> Conectado a Internet';
             sincronizarConServidor(true);
+            actualizarCatalogoRefacciones(true);
         } else {
             badge.className = "status-badge bg-warning text-dark fw-bold";
             badge.innerHTML = '<i class="bi bi-wifi-off"></i> Modo Offline';
@@ -496,12 +596,175 @@
     actualizarEstadoRed();
 
     function actualizarContador() {
-        let historial = JSON.parse(localStorage.getItem('montosa_pendientes') || '[]');
-        let soloPendientes = historial.filter(item => !item.sincronizado);
-        document.getElementById('cantPendientes').innerText = soloPendientes.length;
+        const historial = JSON.parse(localStorage.getItem('montosa_pendientes') || '[]');
+        const vales = JSON.parse(localStorage.getItem('montosa_vales_pendientes') || '[]');
+        const pendEquipos = historial.filter(item => !item.sincronizado).length;
+        const pendVales = vales.filter(item => !item.sincronizado).length;
+        document.getElementById('cantPendientes').innerText = (pendEquipos + pendVales);
     }
     actualizarContador();
 
+    // --- LÓGICA DE CATÁLOGO Y VALES DE REFACCIONES ---
+    async function actualizarCatalogoRefacciones(silencioso = false) {
+        if (!navigator.onLine) {
+            if (!silencioso) alert("⚠️ Necesitas conexión a internet para descargar el stock actualizado del almacén.");
+            return;
+        }
+        try {
+            const resp = await fetch(`${API_URL}?accion=catalogo_refacciones`);
+            const data = await resp.json();
+            if (data.status === 'success' && Array.isArray(data.refacciones)) {
+                catalogoRefacciones = data.refacciones;
+                localStorage.setItem('montosa_catalogo_refacciones', JSON.stringify(catalogoRefacciones));
+                renderizarSelectRefacciones();
+                if (!silencioso) alert("✅ Catálogo de refacciones actualizado con las existencias de almacén.");
+            }
+        } catch (err) {
+            if (!silencioso) alert("⚠️ No se pudo actualizar el catálogo en este momento.");
+        }
+    }
+
+    function renderizarSelectRefacciones() {
+        const select = document.getElementById('vale_id_refaccion');
+        const valorPrevio = select.value;
+        select.innerHTML = '<option value="">Selecciona una refacción...</option>';
+
+        catalogoRefacciones.forEach(ref => {
+            const opt = document.createElement('option');
+            opt.value = ref.id_refaccion;
+            opt.dataset.disp = ref.cantidad_disponible;
+            opt.dataset.codigo = ref.codigo_pieza;
+            opt.dataset.nombre = ref.nombre_pieza;
+            opt.textContent = `${ref.codigo_pieza} — ${ref.nombre_pieza} (Disp: ${ref.cantidad_disponible})`;
+            if (parseInt(ref.cantidad_disponible) <= 0) {
+                opt.disabled = true;
+                opt.textContent += ' [AGOTADO]';
+            }
+            select.appendChild(opt);
+        });
+
+        if (valorPrevio) select.value = valorPrevio;
+        actualizarInfoStockSeleccionado();
+    }
+
+    function actualizarInfoStockSeleccionado() {
+        const select = document.getElementById('vale_id_refaccion');
+        const info = document.getElementById('infoStockPieza');
+        const inputCant = document.getElementById('vale_cantidad');
+        const opt = select.options[select.selectedIndex];
+
+        if (!opt || !opt.value) {
+            info.textContent = '';
+            inputCant.removeAttribute('max');
+            return;
+        }
+
+        const disp = parseInt(opt.dataset.disp || '0');
+        inputCant.max = disp;
+        info.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> Disponibles en almacén: <span class="text-danger">${disp} pieza(s)</span>`;
+    }
+
+    document.getElementById('formValeRefaccion').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const select = document.getElementById('vale_id_refaccion');
+        const opt = select.options[select.selectedIndex];
+        if (!opt || !opt.value) {
+            alert("Selecciona una refacción del catálogo.");
+            return;
+        }
+
+        const idRef = parseInt(opt.value);
+        const disp = parseInt(opt.dataset.disp || '0');
+        const cantidad = parseInt(document.getElementById('vale_cantidad').value || '0');
+
+        if (cantidad <= 0 || cantidad > disp) {
+            alert(`⚠️ Cantidad no válida. Solo hay ${disp} pieza(s) disponibles en almacén.`);
+            return;
+        }
+
+        const solicitante = document.getElementById('vale_solicitante').value.trim();
+        const rol = document.getElementById('vale_rol').value;
+        const folio = document.getElementById('vale_folio').value.trim().toUpperCase();
+        const serieEq = document.getElementById('vale_serie_enfriador').value.trim().toUpperCase();
+        const obs = document.getElementById('vale_observaciones').value.trim();
+
+        const nuevoVale = {
+            accion: "vale_refaccion",
+            id_refaccion: idRef,
+            codigo_pieza: opt.dataset.codigo || '',
+            nombre_pieza: opt.dataset.nombre || '',
+            folio_vale: folio,
+            cantidad: cantidad,
+            solicitante: solicitante,
+            rol_solicitante: rol,
+            serie_enfriador: serieEq,
+            observaciones: obs,
+            fecha_local: obtenerFechaLocal(),
+            sincronizado: false
+        };
+
+        // Descontar localmente de inmediato para evitar sobrepedidos offline
+        const idxCat = catalogoRefacciones.findIndex(r => parseInt(r.id_refaccion) === idRef);
+        if (idxCat >= 0) {
+            catalogoRefacciones[idxCat].cantidad_disponible = Math.max(0, parseInt(catalogoRefacciones[idxCat].cantidad_disponible) - cantidad);
+            localStorage.setItem('montosa_catalogo_refacciones', JSON.stringify(catalogoRefacciones));
+        }
+
+        const valesGuardados = JSON.parse(localStorage.getItem('montosa_vales_pendientes') || '[]');
+        valesGuardados.unshift(nuevoVale);
+        localStorage.setItem('montosa_vales_pendientes', JSON.stringify(valesGuardados));
+
+        document.getElementById('formValeRefaccion').reset();
+        document.getElementById('vale_solicitante').value = solicitante;
+        document.getElementById('vale_rol').value = rol;
+        renderizarSelectRefacciones();
+        renderizarValesLocales();
+        actualizarContador();
+
+        if (navigator.onLine) {
+            await sincronizarConServidor(true);
+            await actualizarCatalogoRefacciones(true);
+            alert("✅ Vale registrado y descontado del inventario de almacén.");
+        } else {
+            alert("📴 Vale guardado en el celular (Modo Offline). Se descontará en el servidor en cuanto haya internet.");
+        }
+    });
+
+    function renderizarValesLocales() {
+        const contenedor = document.getElementById('listaValesLocales');
+        const vales = JSON.parse(localStorage.getItem('montosa_vales_pendientes') || '[]');
+
+        if (vales.length === 0) {
+            contenedor.innerHTML = '<div class="text-center text-muted py-3 small">Aún no has registrado vales de refacciones en este dispositivo.</div>';
+            return;
+        }
+
+        contenedor.innerHTML = vales.map(v => {
+            const syncBadge = v.sincronizado
+                ? '<span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-cloud-check-fill"></i> Descontado</span>'
+                : '<span class="badge bg-warning-subtle text-dark border border-warning"><i class="bi bi-cloud-arrow-up"></i> Pendiente</span>';
+
+            return `
+                <div class="card mb-2 border border-secondary-subtle shadow-sm">
+                    <div class="card-body p-2 px-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-danger small">${v.codigo_pieza} — ${v.nombre_pieza}</span>
+                            ${syncBadge}
+                        </div>
+                        <div class="small text-dark">
+                            <b>Folio:</b> ${v.folio_vale} | <b>Cantidad:</b> <span class="text-danger fw-bold">-${v.cantidad}</span>
+                        </div>
+                        <div class="small text-muted">
+                            <b>Solicitó:</b> ${v.solicitante} (${v.rol_solicitante}) ${v.serie_enfriador ? `| <b>Eq:</b> ${v.serie_enfriador}` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // --- LÓGICA DE ENFRIADORES (TALLER) ---
     document.getElementById('formTaller').addEventListener('submit', async function(e) {
         e.preventDefault();
 
@@ -715,10 +978,13 @@
 
     async function sincronizarConServidor(silencioso = false) {
         let historial = JSON.parse(localStorage.getItem('montosa_pendientes') || '[]');
-        let pendientes = historial.filter(item => !item.sincronizado);
+        let vales = JSON.parse(localStorage.getItem('montosa_vales_pendientes') || '[]');
 
-        if (pendientes.length === 0) {
-            if (!silencioso) alert("Todos los registros ya están sincronizados con el panel.");
+        let pendEquipos = historial.filter(item => !item.sincronizado);
+        let pendVales = vales.filter(item => !item.sincronizado);
+
+        if (pendEquipos.length === 0 && pendVales.length === 0) {
+            if (!silencioso) alert("Todos los registros y vales ya están sincronizados con el panel.");
             return;
         }
 
@@ -730,9 +996,9 @@
         let errores = 0;
         let enviados = 0;
 
+        // 1. Sincronizar enfriadores
         for (let i = 0; i < historial.length; i++) {
             if (historial[i].sincronizado) continue;
-
             try {
                 let respuesta = await fetch(API_URL, {
                     method: 'POST',
@@ -742,9 +1008,7 @@
                 let resultado = await respuesta.json();
                 if (resultado.status === 'success') {
                     historial[i].sincronizado = true;
-                    if (resultado.id_equipo) {
-                        historial[i].id_equipo = resultado.id_equipo;
-                    }
+                    if (resultado.id_equipo) historial[i].id_equipo = resultado.id_equipo;
                     historial[i].serie_anterior = historial[i].numero_serie;
                     enviados++;
                 } else {
@@ -755,18 +1019,43 @@
             }
         }
 
+        // 2. Sincronizar vales de refacciones
+        for (let j = 0; j < vales.length; j++) {
+            if (vales[j].sincronizado) continue;
+            try {
+                let respuesta = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(vales[j])
+                });
+                let resultado = await respuesta.json();
+                if (resultado.status === 'success') {
+                    vales[j].sincronizado = true;
+                    enviados++;
+                } else {
+                    errores++;
+                }
+            } catch (error) {
+                errores++;
+            }
+        }
+
         localStorage.setItem('montosa_pendientes', JSON.stringify(historial));
+        localStorage.setItem('montosa_vales_pendientes', JSON.stringify(vales));
         actualizarContador();
         cargarLibretaDigital();
+        renderizarValesLocales();
 
         if (!silencioso) {
             if (errores === 0) {
-                alert(`🚀 ¡Sincronización Exitosa! (${enviados} registros enviados al panel).`);
+                alert(`🚀 ¡Sincronización Exitosa! (${enviados} registros/vales enviados al panel).`);
             } else {
                 alert(`⚠️ Sincronización parcial: ${enviados} enviados, ${errores} con error.`);
             }
         }
     }
+
+    renderizarSelectRefacciones();
 </script>
 
     <!-- Registro PWA -->
