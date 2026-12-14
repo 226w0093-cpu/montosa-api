@@ -116,6 +116,10 @@
             background-color: #fd7e14;
             color: #ffffff;
         }
+        .badge-merma {
+            background-color: #6c2c3e;
+            color: #ffffff;
+        }
     </style>
 </head>
 <body>
@@ -215,7 +219,7 @@
                     <input type="date" id="fecha_equipos" class="form-control form-control-lg" required>
                 </div>
 
-                <!-- Estatus Operativo (8 estatus oficiales para técnico) -->
+                <!-- Estatus Operativo (9 estatus oficiales para técnico) -->
                 <div class="mb-3">
                    <label class="form-label fw-semibold small">ESTATUS OPERATIVO (*)</label>
                    <select id="id_estatus" class="form-select form-select-lg" required>
@@ -227,6 +231,7 @@
                         <option value="5">OBSOLETO</option>
                         <option value="6">ALMACÉN</option>
                         <option value="7">CONFINAMIENTO</option>
+                        <option value="10">MERMA</option>
                    </select>
                 </div>
 
@@ -321,7 +326,8 @@
         5: "OBSOLETO",
         6: "ALMACÉN",
         7: "CONFINAMIENTO",
-        9: "REPARE"
+        9: "REPARE",
+        10: "MERMA"
     };
 
     const estatusColores = {
@@ -332,7 +338,8 @@
         5: "bg-secondary text-white",
         6: "bg-info text-dark",
         7: "bg-dark text-white",
-        9: "badge-repare"
+        9: "badge-repare",
+        10: "badge-merma"
     };
 
     function obtenerFechaLocal() {
