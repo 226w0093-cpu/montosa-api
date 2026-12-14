@@ -121,6 +121,29 @@
             background-color: #6c2c3e;
             color: #ffffff;
         }
+        .autocomplete-list-app {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            z-index: 1050;
+            max-height: 250px;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid #ced4da;
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+        }
+        .autocomplete-item-app {
+            padding: 11px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f3f5;
+        }
+        .autocomplete-item-app:active,
+        .autocomplete-item-app:hover {
+            background-color: #fff5f5;
+        }
     </style>
 </head>
 <body>
@@ -342,33 +365,42 @@
                     <input type="text" id="vale_observaciones" class="form-control" placeholder="Ej: CCV 192 - Falla de iluminación">
                 </div>
 
-                <!-- 2. Selector para Agregar Refacciones al Vale -->
+                <!-- 2. Buscador Inteligente con Autocompletado Directo -->
                 <div class="p-3 bg-light rounded border border-secondary-subtle mb-3">
-                    <label class="form-label fw-bold small text-danger mb-2">
-                        <i class="bi bi-plus-circle-fill me-1"></i> AGREGAR REFACCIONES AL VALE
-                    </label>
-
-                    <!-- Buscador rápido y filtro de stock -->
-                    <div class="input-group mb-2">
-                        <span class="input-group-text bg-white"><i class="bi bi-search text-danger"></i></span>
-                        <input type="text" id="buscadorRefaccionApp" class="form-control" placeholder="Buscar por código, nombre o familia..." oninput="renderizarSelectRefacciones()">
-                        <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('buscadorRefaccionApp').value=''; renderizarSelectRefacciones();" title="Limpiar búsqueda">
-                            <i class="bi bi-x-lg"></i>
-                        </button>
-                    </div>
                     <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold small text-danger m-0">
+                            <i class="bi bi-search me-1"></i> BUSCAR Y AGREGAR REFACCIÓN
+                        </label>
                         <div class="form-check form-switch m-0">
-                            <input class="form-check-input" type="checkbox" id="soloConStockApp" checked onchange="renderizarSelectRefacciones()">
-                            <label class="form-check-label small fw-bold text-dark" for="soloConStockApp">Solo con existencias (&gt;0)</label>
+                            <input class="form-check-input" type="checkbox" id="soloConStockApp" checked onchange="buscarSugerenciasApp()">
+                            <label class="form-check-label small fw-bold text-dark" for="soloConStockApp">Solo con stock (&gt;0)</label>
                         </div>
-                        <small class="text-muted fw-semibold" id="contadorCatalogoApp">0 piezas</small>
                     </div>
 
-                    <div class="mb-2">
-                        <select id="vale_id_refaccion" class="form-select form-select-lg" onchange="actualizarInfoStockSeleccionado()">
-                            <option value="">Cargando catálogo de almacén...</option>
-                        </select>
-                        <div id="infoStockPieza" class="small mt-1 fw-bold text-muted"></div>
+                    <div class="position-relative mb-2">
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text bg-white"><i class="bi bi-upc-scan text-danger"></i></span>
+                            <input type="text" id="inputAutoRefaccionApp" class="form-control fw-semibold"
+                                   placeholder="Escribe nombre (ej. cable alimentacion) o código..."
+                                   autocomplete="off"
+                                   oninput="buscarSugerenciasApp()"
+                                   onfocus="buscarSugerenciasApp()">
+                            <button type="button" class="btn btn-outline-secondary" onclick="limpiarSeleccionApp()" title="Limpiar">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                        <div id="listaSugerenciasApp" class="autocomplete-list-app d-none"></div>
+                    </div>
+
+                    <!-- Tarjeta automática de confirmación de pieza seleccionada -->
+                    <div id="tarjetaSeleccionApp" class="alert alert-success py-2 px-3 mb-2 d-none">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="fw-bold small text-dark" id="selAppTitulo"></div>
+                                <small class="text-success fw-bold" id="selAppStock"></small>
+                            </div>
+                            <span class="badge bg-success ms-2"><i class="bi bi-check-lg"></i> Lista</span>
+                        </div>
                     </div>
 
                     <div class="row g-2 align-items-end">
@@ -388,7 +420,7 @@
                 <div class="mb-3">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="fw-bold small text-dark">REFACCIONES EN ESTE VALE:</span>
-                        <span class="badge bg-danger" id="contadorPartidasVale">0 piezas agregadas</span>
+                        <span class="badge bg-danger" id="contadorPartidasVale">0 partida(s)</span>
                     </div>
                     <div id="listaPartidasActuales" class="border rounded bg-white p-2">
                         <div class="text-center text-muted small py-2">Aún no has agregado refacciones a este vale.</div>
@@ -434,6 +466,7 @@
     const MAX_FOTOS = 5;
     let fotosActuales = [];
     let catalogoRefacciones = JSON.parse(localStorage.getItem('montosa_catalogo_refacciones') || '[]');
+    let refaccionSeleccionadaApp = null;
     let partidasValeActual = [];
 
     const estatusTexto = {
@@ -613,7 +646,6 @@
         } else if (pestana === 'refacciones') {
             secRefacciones.classList.remove('d-none');
             btnRefacciones.classList.add('active');
-            renderizarSelectRefacciones();
             renderizarPartidasValeActual();
             renderizarValesLocales();
             if (navigator.onLine) {
@@ -647,7 +679,7 @@
     }
     actualizarContador();
 
-    // --- LÓGICA DE CATÁLOGO Y VALES CON MÚLTIPLES REFACCIONES ---
+    // --- LÓGICA DE CATÁLOGO Y AUTOCOMPLETADO INTELIGENTE EN APP ---
     async function actualizarCatalogoRefacciones(silencioso = false) {
         if (!navigator.onLine) {
             if (!silencioso) alert("⚠️ Necesitas conexión a internet para descargar el stock actualizado del almacén.");
@@ -659,7 +691,6 @@
             if (data.status === 'success' && Array.isArray(data.refacciones)) {
                 catalogoRefacciones = data.refacciones;
                 localStorage.setItem('montosa_catalogo_refacciones', JSON.stringify(catalogoRefacciones));
-                renderizarSelectRefacciones();
                 if (!silencioso) alert("✅ Catálogo de refacciones actualizado con las existencias de almacén.");
             }
         } catch (err) {
@@ -669,92 +700,114 @@
 
     function obtenerStockDisponibleReal(ref) {
         const stockBase = parseInt(ref.cantidad_disponible || '0', 10);
-        const enCarrito = partidasValeActual.find(p => p.id_refaccion === parseInt(ref.id_refaccion, 10));
+        const idRef = parseInt(ref.id_refaccion, 10);
+        const enCarrito = partidasValeActual.find(p => p.id_refaccion === idRef);
         return Math.max(0, stockBase - (enCarrito ? enCarrito.cantidad : 0));
     }
 
-    function renderizarSelectRefacciones() {
-        const select = document.getElementById('vale_id_refaccion');
-        const buscadorInput = document.getElementById('buscadorRefaccionApp');
-        const soloConStockCheck = document.getElementById('soloConStockApp');
-        const contadorLabel = document.getElementById('contadorCatalogoApp');
+    function buscarSugerenciasApp() {
+        const input = document.getElementById('inputAutoRefaccionApp');
+        const lista = document.getElementById('listaSugerenciasApp');
+        const soloStock = document.getElementById('soloConStockApp').checked;
+        const q = quitarAcentos(input.value.trim());
 
-        const filtroTexto = quitarAcentos(buscadorInput ? buscadorInput.value : '');
-        const soloConStock = soloConStockCheck ? soloConStockCheck.checked : false;
-        const valorPrevio = select.value;
-
-        const filtradas = catalogoRefacciones.filter(ref => {
-            const disp = obtenerStockDisponibleReal(ref);
-            if (soloConStock && disp <= 0) return false;
-            if (!filtroTexto) return true;
-            const textoItem = quitarAcentos(`${ref.codigo_pieza} ${ref.nombre_pieza} ${ref.familia || ''}`);
-            return textoItem.includes(filtroTexto);
-        });
-
-        if (contadorLabel) {
-            contadorLabel.textContent = `${filtradas.length} de ${catalogoRefacciones.length}`;
+        // Si escribió un código exacto, seleccionarlo automáticamente al momento
+        const coincidenciaExacta = catalogoRefacciones.find(ref => quitarAcentos(ref.codigo_pieza) === q && q.length > 0);
+        if (coincidenciaExacta) {
+            seleccionarRefaccionApp(parseInt(coincidenciaExacta.id_refaccion, 10));
+            return;
         }
 
-        select.innerHTML = filtradas.length > 0
-            ? '<option value="">Selecciona una refacción...</option>'
-            : '<option value="">No se encontraron refacciones con ese filtro</option>';
+        const palabras = q.split(/\s+/).filter(Boolean);
+        const resultados = catalogoRefacciones.filter(ref => {
+            const disp = obtenerStockDisponibleReal(ref);
+            if (soloStock && disp <= 0) return false;
+            if (palabras.length === 0) return true;
+            const haystack = quitarAcentos(`${ref.codigo_pieza} ${ref.nombre_pieza} ${ref.familia || ''}`);
+            return palabras.every(p => haystack.includes(p));
+        }).slice(0, 30);
 
-        filtradas.forEach(ref => {
+        if (resultados.length === 0) {
+            lista.innerHTML = '<div class="p-3 text-center text-muted small">No se encontraron refacciones con ese texto.</div>';
+            lista.classList.remove('d-none');
+            return;
+        }
+
+        lista.innerHTML = resultados.map(ref => {
+            const idRef = parseInt(ref.id_refaccion, 10);
             const disp = obtenerStockDisponibleReal(ref);
             const unidad = ref.unidad_medida || 'Piezas';
-            const opt = document.createElement('option');
-            opt.value = ref.id_refaccion;
-            opt.dataset.disp = disp;
-            opt.dataset.unidad = unidad;
-            opt.dataset.familia = ref.familia || 'GENERAL';
-            opt.dataset.codigo = ref.codigo_pieza;
-            opt.dataset.nombre = ref.nombre_pieza;
-            opt.textContent = `${ref.codigo_pieza} — ${ref.nombre_pieza} (Disp: ${disp} ${unidad})`;
-            if (disp <= 0) {
-                opt.disabled = true;
-                opt.textContent += ' [SIN STOCK]';
-            }
-            select.appendChild(opt);
-        });
+            const familia = ref.familia || 'GENERAL';
+            const badgeDisp = disp > 0
+                ? `<span class="badge bg-success-subtle text-success border border-success">Disp: ${disp} ${unidad}</span>`
+                : `<span class="badge bg-secondary">Sin stock</span>`;
 
-        if (valorPrevio && Array.from(select.options).some(o => o.value === valorPrevio && !o.disabled)) {
-            select.value = valorPrevio;
-        } else if (filtradas.length === 1 && obtenerStockDisponibleReal(filtradas[0]) > 0) {
-            select.value = filtradas[0].id_refaccion;
-        }
-        actualizarInfoStockSeleccionado();
+            return `
+                <div class="autocomplete-item-app d-flex justify-content-between align-items-center" onclick="seleccionarRefaccionApp(${idRef})">
+                    <div>
+                        <span class="fw-bold text-danger">${ref.codigo_pieza}</span> — <span class="fw-semibold text-dark small">${ref.nombre_pieza}</span>
+                        <div class="text-muted" style="font-size: 0.72rem;">Familia: ${familia}</div>
+                    </div>
+                    <div class="ms-2 text-end">${badgeDisp}</div>
+                </div>
+            `;
+        }).join('');
+        lista.classList.remove('d-none');
     }
 
-    function actualizarInfoStockSeleccionado() {
-        const select = document.getElementById('vale_id_refaccion');
-        const info = document.getElementById('infoStockPieza');
-        const inputCant = document.getElementById('vale_cantidad');
-        const opt = select.options[select.selectedIndex];
+    function seleccionarRefaccionApp(idRef) {
+        const ref = catalogoRefacciones.find(r => parseInt(r.id_refaccion, 10) === idRef);
+        if (!ref) return;
 
-        if (!opt || !opt.value) {
-            info.textContent = '';
-            inputCant.removeAttribute('max');
+        const disp = obtenerStockDisponibleReal(ref);
+        const unidad = ref.unidad_medida || 'Piezas';
+        if (disp <= 0) {
+            alert("⚠️ Esta refacción no tiene existencias disponibles en almacén.");
             return;
         }
 
-        const disp = parseInt(opt.dataset.disp || '0', 10);
-        const unidad = opt.dataset.unidad || 'Piezas';
-        const familia = opt.dataset.familia || 'GENERAL';
+        refaccionSeleccionadaApp = ref;
+        document.getElementById('inputAutoRefaccionApp').value = `${ref.codigo_pieza} — ${ref.nombre_pieza}`;
+        document.getElementById('listaSugerenciasApp').classList.add('d-none');
+
+        const tarjeta = document.getElementById('tarjetaSeleccionApp');
+        document.getElementById('selAppTitulo').textContent = `${ref.codigo_pieza} — ${ref.nombre_pieza}`;
+        document.getElementById('selAppStock').textContent = `Familia: ${ref.familia || 'GENERAL'} | Disponibles: ${disp} ${unidad}`;
+        tarjeta.classList.remove('d-none');
+
+        const inputCant = document.getElementById('vale_cantidad');
         inputCant.max = disp;
-        info.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> Familia: <b>${familia}</b> | Disponibles: <span class="text-danger">${disp} ${unidad}</span>`;
+        inputCant.value = 1;
+        inputCant.focus();
+        inputCant.select();
     }
+
+    function limpiarSeleccionApp() {
+        refaccionSeleccionadaApp = null;
+        document.getElementById('inputAutoRefaccionApp').value = '';
+        document.getElementById('tarjetaSeleccionApp').classList.add('d-none');
+        document.getElementById('listaSugerenciasApp').classList.add('d-none');
+        document.getElementById('inputAutoRefaccionApp').focus();
+    }
+
+    document.addEventListener('click', function(e) {
+        const input = document.getElementById('inputAutoRefaccionApp');
+        const lista = document.getElementById('listaSugerenciasApp');
+        if (input && lista && !input.contains(e.target) && !lista.contains(e.target)) {
+            lista.classList.add('d-none');
+        }
+    });
 
     function agregarPartidaAlVale() {
-        const select = document.getElementById('vale_id_refaccion');
-        const opt = select.options[select.selectedIndex];
-        if (!opt || !opt.value) {
-            alert("Selecciona primero una refacción del catálogo.");
+        if (!refaccionSeleccionadaApp) {
+            alert("Busca y selecciona una refacción de la lista primero.");
+            document.getElementById('inputAutoRefaccionApp').focus();
             return;
         }
 
-        const idRef = parseInt(opt.value, 10);
-        const disp = parseInt(opt.dataset.disp || '0', 10);
-        const unidad = opt.dataset.unidad || 'Piezas';
+        const idRef = parseInt(refaccionSeleccionadaApp.id_refaccion, 10);
+        const disp = obtenerStockDisponibleReal(refaccionSeleccionadaApp);
+        const unidad = refaccionSeleccionadaApp.unidad_medida || 'Piezas';
         const cantidad = parseInt(document.getElementById('vale_cantidad').value || '0', 10);
 
         if (cantidad <= 0 || cantidad > disp) {
@@ -768,23 +821,21 @@
         } else {
             partidasValeActual.push({
                 id_refaccion: idRef,
-                codigo_pieza: opt.dataset.codigo || '',
-                nombre_pieza: opt.dataset.nombre || '',
+                codigo_pieza: refaccionSeleccionadaApp.codigo_pieza || '',
+                nombre_pieza: refaccionSeleccionadaApp.nombre_pieza || '',
                 unidad_medida: unidad,
                 cantidad: cantidad
             });
         }
 
         document.getElementById('vale_cantidad').value = 1;
-        document.getElementById('buscadorRefaccionApp').value = '';
+        limpiarSeleccionApp();
         renderizarPartidasValeActual();
-        renderizarSelectRefacciones();
     }
 
     function quitarPartidaDelVale(index) {
         partidasValeActual.splice(index, 1);
         renderizarPartidasValeActual();
-        renderizarSelectRefacciones();
     }
 
     function renderizarPartidasValeActual() {
@@ -813,12 +864,8 @@
     document.getElementById('formValeRefaccion').addEventListener('submit', async function(e) {
         e.preventDefault();
 
-        // Si el usuario seleccionó una pieza pero olvidó darle a "+ Agregar al Vale", la agregamos automáticamente si la lista está vacía
-        if (partidasValeActual.length === 0) {
-            const select = document.getElementById('vale_id_refaccion');
-            if (select.value) {
-                agregarPartidaAlVale();
-            }
+        if (partidasValeActual.length === 0 && refaccionSeleccionadaApp) {
+            agregarPartidaAlVale();
         }
 
         if (partidasValeActual.length === 0) {
@@ -858,11 +905,11 @@
         localStorage.setItem('montosa_vales_pendientes', JSON.stringify(valesGuardados));
 
         partidasValeActual = [];
+        limpiarSeleccionApp();
         document.getElementById('formValeRefaccion').reset();
         document.getElementById('vale_solicitante').value = solicitante;
         document.getElementById('vale_rol').value = rol;
         renderizarPartidasValeActual();
-        renderizarSelectRefacciones();
         renderizarValesLocales();
         actualizarContador();
 
@@ -889,7 +936,6 @@
                 ? '<span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-cloud-check-fill"></i> Descontado</span>'
                 : '<span class="badge bg-warning-subtle text-dark border border-warning"><i class="bi bi-cloud-arrow-up"></i> Pendiente</span>';
 
-            // Soporta vales nuevos con múltiples partidas y vales antiguos de 1 pieza
             const listaItems = Array.isArray(v.items) && v.items.length > 0
                 ? v.items
                 : [{ codigo_pieza: v.codigo_pieza, nombre_pieza: v.nombre_pieza, cantidad: v.cantidad, unidad_medida: v.unidad_medida || 'Piezas' }];
@@ -1207,8 +1253,6 @@
             }
         }
     }
-
-    renderizarSelectRefacciones();
 </script>
 
     <!-- Registro PWA -->
