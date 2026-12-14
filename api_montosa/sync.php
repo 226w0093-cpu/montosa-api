@@ -50,51 +50,81 @@ if (!$datos) {
 $accion = isset($datos['accion']) ? $datos['accion'] : 'equipo';
 
 if ($accion == 'vale_refaccion') {
-    $id_refaccion    = isset($datos['id_refaccion']) ? intval($datos['id_refaccion']) : 0;
     $folio_vale      = isset($datos['folio_vale']) ? strtoupper(trim($conn->real_escape_string($datos['folio_vale']))) : '';
-    $cantidad        = isset($datos['cantidad']) ? intval($datos['cantidad']) : 0;
     $solicitante     = isset($datos['solicitante']) ? trim($conn->real_escape_string($datos['solicitante'])) : '';
     $rol_solicitante = isset($datos['rol_solicitante']) ? trim($conn->real_escape_string($datos['rol_solicitante'])) : 'Técnico Taller';
     $serie_enfriador = isset($datos['serie_enfriador']) ? strtoupper(trim($conn->real_escape_string($datos['serie_enfriador']))) : '';
     $observaciones   = isset($datos['observaciones']) ? trim($conn->real_escape_string($datos['observaciones'])) : '';
 
-    if ($id_refaccion <= 0 || $cantidad <= 0 || empty($solicitante)) {
-        echo json_encode(["status" => "error", "message" => "Faltan datos obligatorios del vale de refacción."]);
+    // Soporta arreglo 'items' (múltiples refacciones en un mismo folio) o una sola pieza (retrocompatibilidad)
+    $partidas = [];
+    if (isset($datos['items']) && is_array($datos['items']) && count($datos['items']) > 0) {
+        foreach ($datos['items'] as $it) {
+            $idR = intval($it['id_refaccion'] ?? 0);
+            $cant = intval($it['cantidad'] ?? 0);
+            if ($idR > 0 && $cant > 0) {
+                $partidas[] = ['id_refaccion' => $idR, 'cantidad' => $cant];
+            }
+        }
+    } else {
+        $id_refaccion = isset($datos['id_refaccion']) ? intval($datos['id_refaccion']) : 0;
+        $cantidad     = isset($datos['cantidad']) ? intval($datos['cantidad']) : 0;
+        if ($id_refaccion > 0 && $cantidad > 0) {
+            $partidas[] = ['id_refaccion' => $id_refaccion, 'cantidad' => $cantidad];
+        }
+    }
+
+    if (empty($partidas) || empty($solicitante)) {
+        echo json_encode(["status" => "error", "message" => "Faltan datos obligatorios o refacciones en el vale."]);
         $conn->close();
         exit();
     }
 
-    $resStock = $conn->query("SELECT cantidad_disponible FROM cat_refacciones WHERE id_refaccion = $id_refaccion LIMIT 1");
-    if (!$resStock || $resStock->num_rows === 0) {
-        echo json_encode(["status" => "error", "message" => "La refacción seleccionada no existe en el catálogo."]);
-        $conn->close();
-        exit();
+    // 1. Validar que TODAS las piezas solicitadas tengan stock disponible antes de descontar
+    foreach ($partidas as $p) {
+        $idR = $p['id_refaccion'];
+        $cant = $p['cantidad'];
+        $resStock = $conn->query("SELECT codigo_pieza, nombre_pieza, cantidad_disponible FROM cat_refacciones WHERE id_refaccion = $idR LIMIT 1");
+        if (!$resStock || $resStock->num_rows === 0) {
+            echo json_encode(["status" => "error", "message" => "Una de las refacciones seleccionadas (ID $idR) no existe en el catálogo."]);
+            $conn->close();
+            exit();
+        }
+        $infoP = $resStock->fetch_assoc();
+        $dispActual = intval($infoP['cantidad_disponible']);
+        if ($dispActual < $cant) {
+            echo json_encode([
+                "status" => "error",
+                "message" => "Stock insuficiente para {$infoP['codigo_pieza']} - {$infoP['nombre_pieza']} (disponibles: $dispActual, solicitadas: $cant)."
+            ]);
+            $conn->close();
+            exit();
+        }
     }
 
-    $dispActual = intval($resStock->fetch_assoc()['cantidad_disponible']);
-    if ($dispActual < $cantidad) {
-        echo json_encode([
-            "status" => "error",
-            "message" => "Stock insuficiente en almacén (disponibles: $dispActual, solicitadas: $cantidad)."
-        ]);
-        $conn->close();
-        exit();
-    }
-
-    $sqlDesc = "UPDATE cat_refacciones SET cantidad_disponible = cantidad_disponible - $cantidad WHERE id_refaccion = $id_refaccion";
-    $sqlVale = "INSERT INTO vales_refacciones 
-                (tipo_movimiento, folio_vale, id_refaccion, cantidad, solicitante, rol_solicitante, serie_enfriador, observaciones) 
-                VALUES 
-                ('SALIDA_VALE', '$folio_vale', $id_refaccion, $cantidad, '$solicitante', '$rol_solicitante', '$serie_enfriador', '$observaciones')";
-
-    if ($conn->query($sqlDesc) && $conn->query($sqlVale)) {
+    // 2. Descontar stock y registrar cada partida bajo el mismo folio de vale
+    $conn->begin_transaction();
+    try {
+        foreach ($partidas as $p) {
+            $idR = $p['id_refaccion'];
+            $cant = $p['cantidad'];
+            $sqlDesc = "UPDATE cat_refacciones SET cantidad_disponible = cantidad_disponible - $cant WHERE id_refaccion = $idR";
+            $sqlVale = "INSERT INTO vales_refacciones 
+                        (tipo_movimiento, folio_vale, id_refaccion, cantidad, solicitante, rol_solicitante, serie_enfriador, observaciones) 
+                        VALUES 
+                        ('SALIDA_VALE', '$folio_vale', $idR, $cant, '$solicitante', '$rol_solicitante', '$serie_enfriador', '$observaciones')";
+            if (!$conn->query($sqlDesc) || !$conn->query($sqlVale)) {
+                throw new Exception($conn->error);
+            }
+        }
+        $conn->commit();
         echo json_encode([
             "status" => "success",
-            "message" => "Vale registrado y descontado del inventario.",
-            "stock_restante" => ($dispActual - $cantidad)
+            "message" => "Vale registrado (" . count($partidas) . " partida(s)) y descontado del inventario."
         ]);
-    } else {
-        echo json_encode(["status" => "error", "message" => "Error al guardar vale: " . $conn->error]);
+    } catch (Exception $e) {
+        $conn->rollback();
+        echo json_encode(["status" => "error", "message" => "Error al guardar vale: " . $e->getMessage()]);
     }
 
 } elseif ($accion == 'bitacora') {

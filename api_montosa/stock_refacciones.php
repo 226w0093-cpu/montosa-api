@@ -82,30 +82,72 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
     }
 
-    // 3. Registrar salida por vale desde la web
+    // 3. Registrar salida por vale desde la web (soporta múltiples refacciones bajo un mismo folio)
     if ($accion === 'registrar_vale_web') {
-        $idRef       = intval($_POST['id_refaccion'] ?? 0);
         $folio       = strtoupper(trim($conn->real_escape_string($_POST['folio_vale'] ?? '')));
-        $cantidad    = max(1, intval($_POST['cantidad'] ?? 1));
         $solicitante = trim($conn->real_escape_string($_POST['solicitante'] ?? ''));
         $rol         = trim($conn->real_escape_string($_POST['rol_solicitante'] ?? 'Técnico Taller'));
         $serieEq     = strtoupper(trim($conn->real_escape_string($_POST['serie_enfriador'] ?? '')));
         $obs         = trim($conn->real_escape_string($_POST['observaciones'] ?? ''));
 
-        if ($idRef > 0 && !empty($solicitante)) {
-            $resStock = $conn->query("SELECT cantidad_disponible FROM cat_refacciones WHERE id_refaccion = $idRef LIMIT 1");
-            if ($resStock && $rowS = $resStock->fetch_assoc()) {
-                $disp = intval($rowS['cantidad_disponible']);
-                if ($disp >= $cantidad) {
-                    $conn->query("UPDATE cat_refacciones SET cantidad_disponible = cantidad_disponible - $cantidad WHERE id_refaccion = $idRef");
-                    $conn->query("INSERT INTO vales_refacciones (tipo_movimiento, folio_vale, id_refaccion, cantidad, solicitante, rol_solicitante, serie_enfriador, observaciones) 
-                                  VALUES ('SALIDA_VALE', '$folio', $idRef, $cantidad, '$solicitante', '$rol', '$serieEq', '$obs')");
+        $partidas = [];
+        $itemsJson = $_POST['items_vale_json'] ?? '';
+        if (!empty($itemsJson)) {
+            $decoded = json_decode($itemsJson, true);
+            if (is_array($decoded)) {
+                foreach ($decoded as $it) {
+                    $idR = intval($it['id_refaccion'] ?? 0);
+                    $cant = intval($it['cantidad'] ?? 0);
+                    if ($idR > 0 && $cant > 0) {
+                        $partidas[] = ['id_refaccion' => $idR, 'cantidad' => $cant];
+                    }
+                }
+            }
+        }
+
+        // Respaldo si enviaron directo desde el selector sin darle a "+ Agregar al Vale"
+        if (empty($partidas)) {
+            $idRefSingle = intval($_POST['id_refaccion'] ?? 0);
+            $cantSingle  = max(1, intval($_POST['cantidad'] ?? 1));
+            if ($idRefSingle > 0) {
+                $partidas[] = ['id_refaccion' => $idRefSingle, 'cantidad' => $cantSingle];
+            }
+        }
+
+        if (!empty($partidas) && !empty($solicitante)) {
+            // Verificar disponibilidad de todas las partidas primero
+            $stockOk = true;
+            foreach ($partidas as $p) {
+                $idR = $p['id_refaccion'];
+                $cant = $p['cantidad'];
+                $resStock = $conn->query("SELECT cantidad_disponible FROM cat_refacciones WHERE id_refaccion = $idR LIMIT 1");
+                if (!$resStock || !($rowS = $resStock->fetch_assoc()) || intval($rowS['cantidad_disponible']) < $cant) {
+                    $stockOk = false;
+                    break;
+                }
+            }
+
+            if ($stockOk) {
+                $conn->begin_transaction();
+                try {
+                    foreach ($partidas as $p) {
+                        $idR = $p['id_refaccion'];
+                        $cant = $p['cantidad'];
+                        $conn->query("UPDATE cat_refacciones SET cantidad_disponible = cantidad_disponible - $cant WHERE id_refaccion = $idR");
+                        $conn->query("INSERT INTO vales_refacciones (tipo_movimiento, folio_vale, id_refaccion, cantidad, solicitante, rol_solicitante, serie_enfriador, observaciones) 
+                                      VALUES ('SALIDA_VALE', '$folio', $idR, $cant, '$solicitante', '$rol', '$serieEq', '$obs')");
+                    }
+                    $conn->commit();
                     header("Location: stock_refacciones.php?msg=vale_ok");
                     exit();
-                } else {
+                } catch (Exception $e) {
+                    $conn->rollback();
                     header("Location: stock_refacciones.php?msg=sin_stock");
                     exit();
                 }
+            } else {
+                header("Location: stock_refacciones.php?msg=sin_stock");
+                exit();
             }
         }
     }
@@ -240,7 +282,7 @@ $resMovs = $conn->query($sqlMovs);
                 </div>
             <?php elseif ($_GET['msg'] === 'vale_ok'): ?>
                 <div class="alert alert-success alert-dismissible fade show shadow-sm">
-                    <i class="bi bi-check-circle-fill me-2"></i> <strong>¡Vale registrado!</strong> Se descontaron las piezas del stock de almacén.
+                    <i class="bi bi-check-circle-fill me-2"></i> <strong>¡Vale registrado!</strong> Se descontaron todas las refacciones del stock de almacén.
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             <?php elseif ($_GET['msg'] === 'duplicado'): ?>
@@ -250,7 +292,7 @@ $resMovs = $conn->query($sqlMovs);
                 </div>
             <?php elseif ($_GET['msg'] === 'sin_stock'): ?>
                 <div class="alert alert-danger alert-dismissible fade show shadow-sm">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i> No hay suficientes piezas disponibles en almacén para cubrir ese vale.
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i> No hay suficientes piezas disponibles en almacén para cubrir alguna de las partidas del vale.
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             <?php endif; ?>
@@ -592,50 +634,30 @@ $resMovs = $conn->query($sqlMovs);
         </div>
     </div>
 
-    <!-- Modal 3: Registrar Vale Manual desde Web -->
+    <!-- Modal 3: Registrar Vale Manual desde Web (Con Múltiples Refacciones) -->
     <div class="modal fade" id="modalValeWeb" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <form method="POST" action="stock_refacciones.php" class="modal-content border-0 shadow">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <form method="POST" action="stock_refacciones.php" id="formModalValeWeb" class="modal-content border-0 shadow">
                 <div class="modal-header bg-dark text-white">
                     <h5 class="modal-title fw-bold"><i class="bi bi-receipt-cutoff text-warning me-2"></i>Registrar Salida por Vale</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <input type="hidden" name="accion" value="registrar_vale_web">
-                    <div class="mb-2">
-                        <label class="form-label fw-bold small">FILTRAR REFACCIÓN POR CÓDIGO O NOMBRE</label>
-                        <input type="text" id="buscadorModalVale" class="form-control form-control-sm border-2" placeholder="🔍 Escribe código o nombre para filtrar la lista...">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small">REFACCIÓN SOLICITADA (*)</label>
-                        <select name="id_refaccion" id="selectRefaccionValeWeb" class="form-select" required>
-                            <option value="">Selecciona refacción...</option>
-                            <?php foreach ($listaCatalogo as $p): 
-                                $u = !empty(trim($p['unidad_medida'] ?? '')) ? trim($p['unidad_medida']) : 'Piezas';
-                            ?>
-                                <option value="<?php echo (int)$p['id_refaccion']; ?>">
-                                    <?php echo htmlspecialchars($p['codigo_pieza'] . ' - ' . $p['nombre_pieza'] . ' (Disp: ' . $p['cantidad_disponible'] . ' ' . $u . ')'); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
+                    <input type="hidden" name="items_vale_json" id="itemsValeWebJson">
+
+                    <!-- Datos generales del vale -->
                     <div class="row">
-                        <div class="col-6 mb-3">
+                        <div class="col-md-4 mb-3">
                             <label class="form-label fw-bold small">FOLIO DE VALE (*)</label>
-                            <input type="text" name="folio_vale" class="form-control text-uppercase" placeholder="Ej: V-0145" required>
+                            <input type="text" name="folio_vale" class="form-control text-uppercase fw-bold" placeholder="Ej: 59942" required>
                         </div>
-                        <div class="col-6 mb-3">
-                            <label class="form-label fw-bold small">CANTIDAD TOMADA (*)</label>
-                            <input type="number" name="cantidad" class="form-control fw-bold" min="1" value="1" required>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-7 mb-3">
+                        <div class="col-md-4 mb-3">
                             <label class="form-label fw-bold small">QUIÉN SOLICITA (*)</label>
                             <input type="text" name="solicitante" class="form-control" placeholder="Nombre completo" required>
                         </div>
-                        <div class="col-5 mb-3">
-                            <label class="form-label fw-bold small">PUESTO (*)</label>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold small">PUESTO / ÁREA (*)</label>
                             <select name="rol_solicitante" class="form-select" required>
                                 <option value="Técnico Taller">Técnico Taller</option>
                                 <option value="Ayudante">Ayudante</option>
@@ -643,18 +665,86 @@ $resMovs = $conn->query($sqlMovs);
                             </select>
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small">N° SERIE ENFRIADOR (OPCIONAL)</label>
-                        <input type="text" name="serie_enfriador" class="form-control text-uppercase" placeholder="Ej: FC3789002234">
+
+                    <div class="row">
+                        <div class="col-md-5 mb-3">
+                            <label class="form-label fw-bold small">N° SERIE ENFRIADOR (OPCIONAL)</label>
+                            <input type="text" name="serie_enfriador" class="form-control text-uppercase" placeholder="Ej: 681140305850">
+                        </div>
+                        <div class="col-md-7 mb-3">
+                            <label class="form-label fw-bold small">OBSERVACIONES / MODELO</label>
+                            <input type="text" name="observaciones" class="form-control" placeholder="Ej: CCV 192 - Cambio por falla...">
+                        </div>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label fw-bold small">OBSERVACIONES</label>
-                        <input type="text" name="observaciones" class="form-control" placeholder="Detalles adicionales...">
+
+                    <!-- Selector para agregar partidas al vale -->
+                    <div class="p-3 bg-light rounded border mb-3">
+                        <label class="form-label fw-bold small text-montosa mb-2">
+                            <i class="bi bi-plus-circle-fill me-1"></i> AGREGAR REFACCIONES AL VALE
+                        </label>
+                        <div class="mb-2">
+                            <input type="text" id="buscadorModalVale" class="form-control form-control-sm border-2" placeholder="🔍 Escribe código o nombre para filtrar la lista...">
+                        </div>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-7">
+                                <label class="form-label fw-bold small mb-1">REFACCIÓN</label>
+                                <select name="id_refaccion" id="selectRefaccionValeWeb" class="form-select">
+                                    <option value="">Selecciona refacción...</option>
+                                    <?php foreach ($listaCatalogo as $p): 
+                                        $u = !empty(trim($p['unidad_medida'] ?? '')) ? trim($p['unidad_medida']) : 'Piezas';
+                                        $dispP = (int)$p['cantidad_disponible'];
+                                    ?>
+                                        <option value="<?php echo (int)$p['id_refaccion']; ?>"
+                                                data-codigo="<?php echo htmlspecialchars($p['codigo_pieza']); ?>"
+                                                data-nombre="<?php echo htmlspecialchars($p['nombre_pieza']); ?>"
+                                                data-disp="<?php echo $dispP; ?>"
+                                                data-unidad="<?php echo htmlspecialchars($u); ?>"
+                                                <?php echo $dispP <= 0 ? 'disabled' : ''; ?>>
+                                            <?php echo htmlspecialchars($p['codigo_pieza'] . ' - ' . $p['nombre_pieza'] . ' (Disp: ' . $dispP . ' ' . $u . ')'); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-2 col-5">
+                                <label class="form-label fw-bold small mb-1">CANTIDAD</label>
+                                <input type="number" name="cantidad" id="cantidadPartidaWeb" class="form-control fw-bold text-center" min="1" value="1">
+                            </div>
+                            <div class="col-md-3 col-7">
+                                <button type="button" onclick="agregarPartidaWeb()" class="btn btn-dark w-100 fw-bold">
+                                    <i class="bi bi-plus-lg text-warning"></i> Agregar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tabla previa de partidas agregadas -->
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold small text-dark">PARTIDAS EN ESTE VALE:</span>
+                            <span class="badge bg-danger" id="contadorPartidasWeb">0 partidas</span>
+                        </div>
+                        <div class="table-responsive border rounded">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>CÓDIGO</th>
+                                        <th>DESCRIPCIÓN</th>
+                                        <th class="text-center">CANTIDAD</th>
+                                        <th class="text-center" style="width: 60px;">QUITAR</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyPartidasWeb">
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted small py-3">Aún no has agregado refacciones a este vale.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-montosa-danger fw-bold">Descontar de Stock</button>
+                    <button type="submit" class="btn btn-montosa-danger fw-bold">Registrar Vale y Descontar Stock</button>
                 </div>
             </form>
         </div>
@@ -725,9 +815,11 @@ $resMovs = $conn->query($sqlMovs);
         document.getElementById('filtroFamilia').addEventListener('change', filtrarTablaStock);
         document.getElementById('filtroSoloStock').addEventListener('change', filtrarTablaStock);
 
-        // Buscador dentro del Modal de Vale Manual
+        // --- MÚLTIPLES PARTIDAS EN MODAL VALE WEB ---
         const selectVale = document.getElementById('selectRefaccionValeWeb');
         const opcionesOriginalesVale = Array.from(selectVale.options);
+        let partidasValeWeb = [];
+
         document.getElementById('buscadorModalVale').addEventListener('keyup', function() {
             const q = quitarAcentos(this.value);
             selectVale.innerHTML = '';
@@ -736,6 +828,86 @@ $resMovs = $conn->query($sqlMovs);
                     selectVale.appendChild(opt);
                 }
             });
+        });
+
+        function agregarPartidaWeb() {
+            const opt = selectVale.options[selectVale.selectedIndex];
+            if (!opt || !opt.value) {
+                alert("Selecciona una refacción primero.");
+                return;
+            }
+            const idRef = parseInt(opt.value, 10);
+            const dispTotal = parseInt(opt.dataset.disp || '0', 10);
+            const unidad = opt.dataset.unidad || 'Piezas';
+            const cant = parseInt(document.getElementById('cantidadPartidaWeb').value || '0', 10);
+
+            const yaAgregada = partidasValeWeb.find(p => p.id_refaccion === idRef);
+            const cantPrevia = yaAgregada ? yaAgregada.cantidad : 0;
+
+            if (cant <= 0 || (cantPrevia + cant) > dispTotal) {
+                alert(`Stock insuficiente. Disponibles en almacén: ${dispTotal} ${unidad}.`);
+                return;
+            }
+
+            if (yaAgregada) {
+                yaAgregada.cantidad += cant;
+            } else {
+                partidasValeWeb.push({
+                    id_refaccion: idRef,
+                    codigo: opt.dataset.codigo || '',
+                    nombre: opt.dataset.nombre || '',
+                    unidad: unidad,
+                    cantidad: cant
+                });
+            }
+
+            document.getElementById('cantidadPartidaWeb').value = 1;
+            renderizarPartidasWeb();
+        }
+
+        function quitarPartidaWeb(idx) {
+            partidasValeWeb.splice(idx, 1);
+            renderizarPartidasWeb();
+        }
+
+        function renderizarPartidasWeb() {
+            const tbody = document.getElementById('tbodyPartidasWeb');
+            const badge = document.getElementById('contadorPartidasWeb');
+            const hiddenJson = document.getElementById('itemsValeWebJson');
+
+            badge.textContent = `${partidasValeWeb.length} partida(s)`;
+            hiddenJson.value = JSON.stringify(partidasValeWeb.map(p => ({
+                id_refaccion: p.id_refaccion,
+                cantidad: p.cantidad
+            })));
+
+            if (partidasValeWeb.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted small py-3">Aún no has agregado refacciones a este vale.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = partidasValeWeb.map((p, idx) => `
+                <tr>
+                    <td class="fw-bold text-montosa">${p.codigo}</td>
+                    <td class="small fw-semibold">${p.nombre}</td>
+                    <td class="text-center fw-bold">${p.cantidad} <small class="text-muted">${p.unidad}</small></td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="quitarPartidaWeb(${idx})">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('formModalValeWeb').addEventListener('submit', function(e) {
+            if (partidasValeWeb.length === 0 && selectVale.value) {
+                agregarPartidaWeb();
+            }
+            if (partidasValeWeb.length === 0) {
+                e.preventDefault();
+                alert("Agrega al menos una refacción al vale antes de guardar.");
+            }
         });
 
         document.getElementById('buscadorVales').addEventListener('keyup', function() {
