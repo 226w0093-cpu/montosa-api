@@ -310,6 +310,24 @@
                     </button>
                 </div>
 
+                <!-- Buscador rápido y filtro de stock -->
+                <div class="mb-2 p-2 bg-light rounded border">
+                    <div class="input-group mb-2">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-danger"></i></span>
+                        <input type="text" id="buscadorRefaccionApp" class="form-control" placeholder="Buscar por código, nombre o familia..." oninput="renderizarSelectRefacciones()">
+                        <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('buscadorRefaccionApp').value=''; renderizarSelectRefacciones();" title="Limpiar búsqueda">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" id="soloConStockApp" checked onchange="renderizarSelectRefacciones()">
+                            <label class="form-check-label small fw-bold text-dark" for="soloConStockApp">Solo con existencias (&gt;0)</label>
+                        </div>
+                        <small class="text-muted fw-semibold" id="contadorCatalogoApp">0 piezas</small>
+                    </div>
+                </div>
+
                 <!-- Selector de Refacción -->
                 <div class="mb-3">
                     <label class="form-label fw-semibold small">REFACCIÓN SOLICITADA (*)</label>
@@ -421,6 +439,10 @@
         9: "badge-repare",
         10: "badge-merma"
     };
+
+    function quitarAcentos(str) {
+        return (str || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    }
 
     function obtenerFechaLocal() {
         const hoy = new Date();
@@ -626,24 +648,53 @@
 
     function renderizarSelectRefacciones() {
         const select = document.getElementById('vale_id_refaccion');
-        const valorPrevio = select.value;
-        select.innerHTML = '<option value="">Selecciona una refacción...</option>';
+        const buscadorInput = document.getElementById('buscadorRefaccionApp');
+        const soloConStockCheck = document.getElementById('soloConStockApp');
+        const contadorLabel = document.getElementById('contadorCatalogoApp');
 
-        catalogoRefacciones.forEach(ref => {
+        const filtroTexto = quitarAcentos(buscadorInput ? buscadorInput.value : '');
+        const soloConStock = soloConStockCheck ? soloConStockCheck.checked : false;
+        const valorPrevio = select.value;
+
+        const filtradas = catalogoRefacciones.filter(ref => {
+            const disp = parseInt(ref.cantidad_disponible || '0', 10);
+            if (soloConStock && disp <= 0) return false;
+            if (!filtroTexto) return true;
+            const textoItem = quitarAcentos(`${ref.codigo_pieza} ${ref.nombre_pieza} ${ref.familia || ''}`);
+            return textoItem.includes(filtroTexto);
+        });
+
+        if (contadorLabel) {
+            contadorLabel.textContent = `${filtradas.length} de ${catalogoRefacciones.length}`;
+        }
+
+        select.innerHTML = filtradas.length > 0
+            ? '<option value="">Selecciona una refacción...</option>'
+            : '<option value="">No se encontraron refacciones con ese filtro</option>';
+
+        filtradas.forEach(ref => {
+            const disp = parseInt(ref.cantidad_disponible || '0', 10);
+            const unidad = ref.unidad_medida || 'Piezas';
             const opt = document.createElement('option');
             opt.value = ref.id_refaccion;
-            opt.dataset.disp = ref.cantidad_disponible;
+            opt.dataset.disp = disp;
+            opt.dataset.unidad = unidad;
+            opt.dataset.familia = ref.familia || 'GENERAL';
             opt.dataset.codigo = ref.codigo_pieza;
             opt.dataset.nombre = ref.nombre_pieza;
-            opt.textContent = `${ref.codigo_pieza} — ${ref.nombre_pieza} (Disp: ${ref.cantidad_disponible})`;
-            if (parseInt(ref.cantidad_disponible) <= 0) {
+            opt.textContent = `${ref.codigo_pieza} — ${ref.nombre_pieza} (Disp: ${disp} ${unidad})`;
+            if (disp <= 0) {
                 opt.disabled = true;
-                opt.textContent += ' [AGOTADO]';
+                opt.textContent += ' [SIN STOCK]';
             }
             select.appendChild(opt);
         });
 
-        if (valorPrevio) select.value = valorPrevio;
+        if (valorPrevio && Array.from(select.options).some(o => o.value === valorPrevio)) {
+            select.value = valorPrevio;
+        } else if (filtradas.length === 1 && parseInt(filtradas[0].cantidad_disponible || '0', 10) > 0) {
+            select.value = filtradas[0].id_refaccion;
+        }
         actualizarInfoStockSeleccionado();
     }
 
@@ -659,9 +710,11 @@
             return;
         }
 
-        const disp = parseInt(opt.dataset.disp || '0');
+        const disp = parseInt(opt.dataset.disp || '0', 10);
+        const unidad = opt.dataset.unidad || 'Piezas';
+        const familia = opt.dataset.familia || 'GENERAL';
         inputCant.max = disp;
-        info.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> Disponibles en almacén: <span class="text-danger">${disp} pieza(s)</span>`;
+        info.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> Familia: <b>${familia}</b> | Disponibles: <span class="text-danger">${disp} ${unidad}</span>`;
     }
 
     document.getElementById('formValeRefaccion').addEventListener('submit', async function(e) {
@@ -674,12 +727,13 @@
             return;
         }
 
-        const idRef = parseInt(opt.value);
-        const disp = parseInt(opt.dataset.disp || '0');
-        const cantidad = parseInt(document.getElementById('vale_cantidad').value || '0');
+        const idRef = parseInt(opt.value, 10);
+        const disp = parseInt(opt.dataset.disp || '0', 10);
+        const unidad = opt.dataset.unidad || 'Piezas';
+        const cantidad = parseInt(document.getElementById('vale_cantidad').value || '0', 10);
 
         if (cantidad <= 0 || cantidad > disp) {
-            alert(`⚠️ Cantidad no válida. Solo hay ${disp} pieza(s) disponibles en almacén.`);
+            alert(`⚠️ Cantidad no válida. Solo hay ${disp} ${unidad} disponibles en almacén.`);
             return;
         }
 
@@ -694,6 +748,7 @@
             id_refaccion: idRef,
             codigo_pieza: opt.dataset.codigo || '',
             nombre_pieza: opt.dataset.nombre || '',
+            unidad_medida: unidad,
             folio_vale: folio,
             cantidad: cantidad,
             solicitante: solicitante,
@@ -705,9 +760,9 @@
         };
 
         // Descontar localmente de inmediato para evitar sobrepedidos offline
-        const idxCat = catalogoRefacciones.findIndex(r => parseInt(r.id_refaccion) === idRef);
+        const idxCat = catalogoRefacciones.findIndex(r => parseInt(r.id_refaccion, 10) === idRef);
         if (idxCat >= 0) {
-            catalogoRefacciones[idxCat].cantidad_disponible = Math.max(0, parseInt(catalogoRefacciones[idxCat].cantidad_disponible) - cantidad);
+            catalogoRefacciones[idxCat].cantidad_disponible = Math.max(0, parseInt(catalogoRefacciones[idxCat].cantidad_disponible, 10) - cantidad);
             localStorage.setItem('montosa_catalogo_refacciones', JSON.stringify(catalogoRefacciones));
         }
 
@@ -753,7 +808,7 @@
                             ${syncBadge}
                         </div>
                         <div class="small text-dark">
-                            <b>Folio:</b> ${v.folio_vale} | <b>Cantidad:</b> <span class="text-danger fw-bold">-${v.cantidad}</span>
+                            <b>Folio:</b> ${v.folio_vale} | <b>Cantidad:</b> <span class="text-danger fw-bold">-${v.cantidad} ${v.unidad_medida || 'Piezas'}</span>
                         </div>
                         <div class="small text-muted">
                             <b>Solicitó:</b> ${v.solicitante} (${v.rol_solicitante}) ${v.serie_enfriador ? `| <b>Eq:</b> ${v.serie_enfriador}` : ''}
