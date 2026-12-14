@@ -7,6 +7,33 @@ header("Content-Type: application/json; charset=UTF-8");
 
 require_once "conexion.php";
 
+// Consulta GET: enviar catálogo actualizado de refacciones a la App Móvil
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $accionGet = $_GET['accion'] ?? '';
+    if ($accionGet === 'catalogo_refacciones') {
+        $sqlCat = "SELECT id_refaccion, codigo_pieza, nombre_pieza, cantidad_disponible, stock_minimo 
+                   FROM cat_refacciones 
+                   ORDER BY nombre_pieza ASC";
+        $resCat = $conn->query($sqlCat);
+        $items = [];
+        if ($resCat && $resCat->num_rows > 0) {
+            while ($row = $resCat->fetch_assoc()) {
+                $row['id_refaccion'] = intval($row['id_refaccion']);
+                $row['cantidad_disponible'] = intval($row['cantidad_disponible']);
+                $row['stock_minimo'] = intval($row['stock_minimo']);
+                $items[] = $row;
+            }
+        }
+        echo json_encode(["status" => "success", "refacciones" => $items]);
+        $conn->close();
+        exit();
+    }
+
+    echo json_encode(["status" => "error", "message" => "Parámetro GET no válido."]);
+    $conn->close();
+    exit();
+}
+
 $json = file_get_contents("php://input");
 $datos = json_decode($json, true);
 
@@ -20,7 +47,55 @@ if (!$datos) {
 
 $accion = isset($datos['accion']) ? $datos['accion'] : 'equipo';
 
-if ($accion == 'bitacora') {
+if ($accion == 'vale_refaccion') {
+    $id_refaccion    = isset($datos['id_refaccion']) ? intval($datos['id_refaccion']) : 0;
+    $folio_vale      = isset($datos['folio_vale']) ? strtoupper(trim($conn->real_escape_string($datos['folio_vale']))) : '';
+    $cantidad        = isset($datos['cantidad']) ? intval($datos['cantidad']) : 0;
+    $solicitante     = isset($datos['solicitante']) ? trim($conn->real_escape_string($datos['solicitante'])) : '';
+    $rol_solicitante = isset($datos['rol_solicitante']) ? trim($conn->real_escape_string($datos['rol_solicitante'])) : 'Técnico Taller';
+    $serie_enfriador = isset($datos['serie_enfriador']) ? strtoupper(trim($conn->real_escape_string($datos['serie_enfriador']))) : '';
+    $observaciones   = isset($datos['observaciones']) ? trim($conn->real_escape_string($datos['observaciones'])) : '';
+
+    if ($id_refaccion <= 0 || $cantidad <= 0 || empty($solicitante)) {
+        echo json_encode(["status" => "error", "message" => "Faltan datos obligatorios del vale de refacción."]);
+        $conn->close();
+        exit();
+    }
+
+    $resStock = $conn->query("SELECT cantidad_disponible FROM cat_refacciones WHERE id_refaccion = $id_refaccion LIMIT 1");
+    if (!$resStock || $resStock->num_rows === 0) {
+        echo json_encode(["status" => "error", "message" => "La refacción seleccionada no existe en el catálogo."]);
+        $conn->close();
+        exit();
+    }
+
+    $dispActual = intval($resStock->fetch_assoc()['cantidad_disponible']);
+    if ($dispActual < $cantidad) {
+        echo json_encode([
+            "status" => "error",
+            "message" => "Stock insuficiente en almacén (disponibles: $dispActual, solicitadas: $cantidad)."
+        ]);
+        $conn->close();
+        exit();
+    }
+
+    $sqlDesc = "UPDATE cat_refacciones SET cantidad_disponible = cantidad_disponible - $cantidad WHERE id_refaccion = $id_refaccion";
+    $sqlVale = "INSERT INTO vales_refacciones 
+                (tipo_movimiento, folio_vale, id_refaccion, cantidad, solicitante, rol_solicitante, serie_enfriador, observaciones) 
+                VALUES 
+                ('SALIDA_VALE', '$folio_vale', $id_refaccion, $cantidad, '$solicitante', '$rol_solicitante', '$serie_enfriador', '$observaciones')";
+
+    if ($conn->query($sqlDesc) && $conn->query($sqlVale)) {
+        echo json_encode([
+            "status" => "success",
+            "message" => "Vale registrado y descontado del inventario.",
+            "stock_restante" => ($dispActual - $cantidad)
+        ]);
+    } else {
+        echo json_encode(["status" => "error", "message" => "Error al guardar vale: " . $conn->error]);
+    }
+
+} elseif ($accion == 'bitacora') {
     $tipo_movimiento = isset($datos['tipo_movimiento']) ? strtoupper(trim($conn->real_escape_string($datos['tipo_movimiento']))) : 'ENTRADA';
     $numero_serie    = isset($datos['numero_serie']) ? trim($conn->real_escape_string($datos['numero_serie'])) : '';
     $modelo          = isset($datos['modelo']) ? trim($conn->real_escape_string($datos['modelo'])) : '';

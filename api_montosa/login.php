@@ -3,7 +3,7 @@ session_start();
 require_once "conexion.php";
 
 if (isset($_SESSION['usuario_id'])) {
-    header("Location: dashboard.php");
+    header("Location: menu.php");
     exit();
 }
 
@@ -24,7 +24,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             if ($pass === $dbPass || password_verify($pass, $dbPass)) {
                 $_SESSION['usuario_id'] = $row['id_usuario'];
                 $_SESSION['usuario_nombre'] = $row['nombre'] ?? $user;
-                header("Location: dashboard.php");
+                header("Location: menu.php");
                 exit();
             } else {
                 $error = "Contraseña incorrecta.";

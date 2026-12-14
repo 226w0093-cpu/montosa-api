@@ -143,16 +143,22 @@ function badgeEstatus($id, $nombre) {
 
     <nav class="navbar navbar-expand-lg navbar-dark navbar-montosa mb-4 px-4 py-2">
         <div class="container-fluid">
-            <a class="navbar-brand d-flex align-items-center bg-white px-3 py-1 rounded-3 shadow-sm" href="#">
+            <a class="navbar-brand d-flex align-items-center bg-white px-3 py-1 rounded-3 shadow-sm" href="menu.php">
                 <img src="img/logo_montosa.png" alt="Montosa Logo" height="38" class="me-2" onerror="this.style.display='none'">
                 <span class="text-dark fw-bold border-start border-2 border-danger ps-2 ms-1" style="font-size: 0.85rem;">
                     TALLER DE REFRIGERACIÓN
                 </span>
             </a>
-            <div class="ms-auto d-flex align-items-center gap-2">
-                <span class="text-white me-2 d-none d-md-inline fw-semibold">
+            <div class="ms-auto d-flex flex-wrap align-items-center gap-2">
+                <span class="text-white me-2 d-none d-lg-inline fw-semibold">
                     <i class="bi bi-person-badge-fill me-1"></i> <?php echo htmlspecialchars($nombreUsuario); ?>
                 </span>
+                <a href="menu.php" class="btn btn-outline-light btn-sm fw-bold px-3">
+                    <i class="bi bi-grid-fill me-1"></i> Menú
+                </a>
+                <a href="stock_refacciones.php" class="btn btn-dark btn-sm fw-bold px-3">
+                    <i class="bi bi-box-seam-fill text-warning me-1"></i> Ir a Stock
+                </a>
                 <a href="exportar_excel.php" class="btn btn-light btn-sm fw-bold text-danger border-0 shadow-sm px-3">
                     <i class="bi bi-file-earmark-excel-fill text-success me-1"></i> Exportar a Excel
                 </a>
