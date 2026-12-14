@@ -105,17 +105,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         }
 
-        // Respaldo si enviaron directo desde el selector sin darle a "+ Agregar al Vale"
-        if (empty($partidas)) {
-            $idRefSingle = intval($_POST['id_refaccion'] ?? 0);
-            $cantSingle  = max(1, intval($_POST['cantidad'] ?? 1));
-            if ($idRefSingle > 0) {
-                $partidas[] = ['id_refaccion' => $idRefSingle, 'cantidad' => $cantSingle];
-            }
-        }
-
         if (!empty($partidas) && !empty($solicitante)) {
-            // Verificar disponibilidad de todas las partidas primero
             $stockOk = true;
             foreach ($partidas as $p) {
                 $idR = $p['id_refaccion'];
@@ -183,12 +173,21 @@ if ($resFam && $resFam->num_rows > 0) {
     }
 }
 
-// Listado de catálogo de refacciones (ordenando primero las que tienen stock > 0)
+// Listado de catálogo de refacciones
 $resCatalogo = $conn->query("SELECT * FROM cat_refacciones ORDER BY (cantidad_disponible > 0) DESC, cantidad_disponible DESC, nombre_pieza ASC");
 $listaCatalogo = [];
+$catalogoJsonArr = [];
 if ($resCatalogo && $resCatalogo->num_rows > 0) {
     while ($item = $resCatalogo->fetch_assoc()) {
         $listaCatalogo[] = $item;
+        $catalogoJsonArr[] = [
+            'id'      => (int)$item['id_refaccion'],
+            'codigo'  => $item['codigo_pieza'],
+            'nombre'  => $item['nombre_pieza'],
+            'familia' => !empty(trim($item['familia'] ?? '')) ? strtoupper(trim($item['familia'])) : 'GENERAL',
+            'unidad'  => !empty(trim($item['unidad_medida'] ?? '')) ? trim($item['unidad_medida']) : 'Piezas',
+            'disp'    => (int)$item['cantidad_disponible']
+        ];
     }
 }
 
@@ -237,6 +236,28 @@ $resMovs = $conn->query($sqlMovs);
             color: white;
         }
         .text-montosa { color: var(--montosa-rojo); }
+        .autocomplete-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            z-index: 1060;
+            max-height: 240px;
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid #ced4da;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .autocomplete-item {
+            padding: 9px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f3f5;
+        }
+        .autocomplete-item:hover {
+            background-color: #fff5f5;
+        }
     </style>
 </head>
 <body>
@@ -634,7 +655,7 @@ $resMovs = $conn->query($sqlMovs);
         </div>
     </div>
 
-    <!-- Modal 3: Registrar Vale Manual desde Web (Con Múltiples Refacciones) -->
+    <!-- Modal 3: Registrar Vale Manual desde Web (Con Autocompletado Inteligente) -->
     <div class="modal fade" id="modalValeWeb" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <form method="POST" action="stock_refacciones.php" id="formModalValeWeb" class="modal-content border-0 shadow">
@@ -677,41 +698,50 @@ $resMovs = $conn->query($sqlMovs);
                         </div>
                     </div>
 
-                    <!-- Selector para agregar partidas al vale -->
+                    <!-- Buscador Inteligente con Autocompletado -->
                     <div class="p-3 bg-light rounded border mb-3">
-                        <label class="form-label fw-bold small text-montosa mb-2">
-                            <i class="bi bi-plus-circle-fill me-1"></i> AGREGAR REFACCIONES AL VALE
-                        </label>
-                        <div class="mb-2">
-                            <input type="text" id="buscadorModalVale" class="form-control form-control-sm border-2" placeholder="🔍 Escribe código o nombre para filtrar la lista...">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-bold small text-montosa m-0">
+                                <i class="bi bi-search me-1"></i> BUSCAR Y AGREGAR REFACCIÓN AL VALE
+                            </label>
+                            <div class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" id="soloStockModalWeb" checked onchange="buscarSugerenciasWeb()">
+                                <label class="form-check-label small fw-bold text-dark" for="soloStockModalWeb">Solo con existencias (&gt;0)</label>
+                            </div>
                         </div>
+
+                        <div class="position-relative mb-2">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="bi bi-upc-scan text-danger"></i></span>
+                                <input type="text" id="inputAutoRefaccionWeb" class="form-control fw-semibold"
+                                       placeholder="Escribe el nombre (ej. cable alimentacion) o código..."
+                                       autocomplete="off"
+                                       oninput="buscarSugerenciasWeb()"
+                                       onfocus="buscarSugerenciasWeb()">
+                                <button type="button" class="btn btn-outline-secondary" onclick="limpiarSeleccionWeb()" title="Limpiar">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                            <div id="listaSugerenciasWeb" class="autocomplete-list d-none"></div>
+                        </div>
+
+                        <!-- Tarjeta automática de confirmación de pieza seleccionada -->
+                        <div id="tarjetaSeleccionWeb" class="alert alert-success py-2 px-3 mb-2 d-none d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-bold small text-dark" id="selWebTitulo"></div>
+                                <small class="text-success fw-bold" id="selWebStock"></small>
+                            </div>
+                            <span class="badge bg-success"><i class="bi bi-check-lg"></i> Seleccionada</span>
+                        </div>
+
                         <div class="row g-2 align-items-end">
-                            <div class="col-md-7">
-                                <label class="form-label fw-bold small mb-1">REFACCIÓN</label>
-                                <select name="id_refaccion" id="selectRefaccionValeWeb" class="form-select">
-                                    <option value="">Selecciona refacción...</option>
-                                    <?php foreach ($listaCatalogo as $p): 
-                                        $u = !empty(trim($p['unidad_medida'] ?? '')) ? trim($p['unidad_medida']) : 'Piezas';
-                                        $dispP = (int)$p['cantidad_disponible'];
-                                    ?>
-                                        <option value="<?php echo (int)$p['id_refaccion']; ?>"
-                                                data-codigo="<?php echo htmlspecialchars($p['codigo_pieza']); ?>"
-                                                data-nombre="<?php echo htmlspecialchars($p['nombre_pieza']); ?>"
-                                                data-disp="<?php echo $dispP; ?>"
-                                                data-unidad="<?php echo htmlspecialchars($u); ?>"
-                                                <?php echo $dispP <= 0 ? 'disabled' : ''; ?>>
-                                            <?php echo htmlspecialchars($p['codigo_pieza'] . ' - ' . $p['nombre_pieza'] . ' (Disp: ' . $dispP . ' ' . $u . ')'); ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            <div class="col-md-2 col-5">
+                            <div class="col-md-4 col-5">
                                 <label class="form-label fw-bold small mb-1">CANTIDAD</label>
-                                <input type="number" name="cantidad" id="cantidadPartidaWeb" class="form-control fw-bold text-center" min="1" value="1">
+                                <input type="number" id="cantidadPartidaWeb" class="form-control fw-bold text-center" min="1" value="1">
                             </div>
-                            <div class="col-md-3 col-7">
+                            <div class="col-md-8 col-7">
                                 <button type="button" onclick="agregarPartidaWeb()" class="btn btn-dark w-100 fw-bold">
-                                    <i class="bi bi-plus-lg text-warning"></i> Agregar
+                                    <i class="bi bi-plus-lg text-warning me-1"></i> Agregar Refacción al Vale
                                 </button>
                             </div>
                         </div>
@@ -752,6 +782,10 @@ $resMovs = $conn->query($sqlMovs);
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        const CATALOGO_WEB = <?php echo json_encode($catalogoJsonArr, JSON_UNESCAPED_UNICODE); ?>;
+        let refaccionSeleccionadaWeb = null;
+        let partidasValeWeb = [];
+
         if (window.location.search.includes('msg=')) {
             window.history.replaceState({}, document.title, window.location.pathname);
         }
@@ -786,7 +820,7 @@ $resMovs = $conn->query($sqlMovs);
         });
 
         function quitarAcentos(str) {
-            return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+            return (str || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
         }
 
         function filtrarTablaStock() {
@@ -815,53 +849,129 @@ $resMovs = $conn->query($sqlMovs);
         document.getElementById('filtroFamilia').addEventListener('change', filtrarTablaStock);
         document.getElementById('filtroSoloStock').addEventListener('change', filtrarTablaStock);
 
-        // --- MÚLTIPLES PARTIDAS EN MODAL VALE WEB ---
-        const selectVale = document.getElementById('selectRefaccionValeWeb');
-        const opcionesOriginalesVale = Array.from(selectVale.options);
-        let partidasValeWeb = [];
+        // --- AUTOCOMPLETADO INTELIGENTE EN MODAL VALE WEB ---
+        function obtenerDispRealWeb(item) {
+            const yaAgregada = partidasValeWeb.find(p => p.id_refaccion === item.id);
+            return Math.max(0, item.disp - (yaAgregada ? yaAgregada.cantidad : 0));
+        }
 
-        document.getElementById('buscadorModalVale').addEventListener('keyup', function() {
-            const q = quitarAcentos(this.value);
-            selectVale.innerHTML = '';
-            opcionesOriginalesVale.forEach((opt, idx) => {
-                if (idx === 0 || quitarAcentos(opt.textContent).includes(q)) {
-                    selectVale.appendChild(opt);
-                }
-            });
+        function buscarSugerenciasWeb() {
+            const input = document.getElementById('inputAutoRefaccionWeb');
+            const lista = document.getElementById('listaSugerenciasWeb');
+            const soloStock = document.getElementById('soloStockModalWeb').checked;
+            const q = quitarAcentos(input.value.trim());
+
+            // Si escribió un código exacto, auto-seleccionarlo al momento
+            const coincidenciaExacta = CATALOGO_WEB.find(it => quitarAcentos(it.codigo) === q && q.length > 0);
+            if (coincidenciaExacta) {
+                seleccionarRefaccionWeb(coincidenciaExacta.id);
+                return;
+            }
+
+            const palabras = q.split(/\s+/).filter(Boolean);
+            const resultados = CATALOGO_WEB.filter(it => {
+                const disp = obtenerDispRealWeb(it);
+                if (soloStock && disp <= 0) return false;
+                if (palabras.length === 0) return true;
+                const haystack = quitarAcentos(`${it.codigo} ${it.nombre} ${it.familia}`);
+                return palabras.every(p => haystack.includes(p));
+            }).slice(0, 30);
+
+            if (resultados.length === 0) {
+                lista.innerHTML = '<div class="p-3 text-center text-muted small">No se encontraron refacciones con ese texto.</div>';
+                lista.classList.remove('d-none');
+                return;
+            }
+
+            lista.innerHTML = resultados.map(it => {
+                const disp = obtenerDispRealWeb(it);
+                const badgeDisp = disp > 0
+                    ? `<span class="badge bg-success-subtle text-success border border-success">Disp: ${disp} ${it.unidad}</span>`
+                    : `<span class="badge bg-secondary">Sin stock</span>`;
+                return `
+                    <div class="autocomplete-item d-flex justify-content-between align-items-center" onclick="seleccionarRefaccionWeb(${it.id})">
+                        <div>
+                            <span class="fw-bold text-montosa">${it.codigo}</span> — <span class="fw-semibold text-dark">${it.nombre}</span>
+                            <div class="small text-muted" style="font-size: 0.72rem;">Familia: ${it.familia}</div>
+                        </div>
+                        <div class="ms-2 text-end">${badgeDisp}</div>
+                    </div>
+                `;
+            }).join('');
+            lista.classList.remove('d-none');
+        }
+
+        function seleccionarRefaccionWeb(id) {
+            const item = CATALOGO_WEB.find(it => it.id === id);
+            if (!item) return;
+
+            const disp = obtenerDispRealWeb(item);
+            if (disp <= 0) {
+                alert("⚠️ Esta refacción ya no tiene existencias disponibles en almacén.");
+                return;
+            }
+
+            refaccionSeleccionadaWeb = item;
+            document.getElementById('inputAutoRefaccionWeb').value = `${item.codigo} — ${item.nombre}`;
+            document.getElementById('listaSugerenciasWeb').classList.add('d-none');
+
+            const tarjeta = document.getElementById('tarjetaSeleccionWeb');
+            document.getElementById('selWebTitulo').textContent = `${item.codigo} — ${item.nombre}`;
+            document.getElementById('selWebStock').textContent = `Disponibles en almacén: ${disp} ${item.unidad}`;
+            tarjeta.classList.remove('d-none');
+
+            const inputCant = document.getElementById('cantidadPartidaWeb');
+            inputCant.max = disp;
+            inputCant.value = 1;
+            inputCant.focus();
+            inputCant.select();
+        }
+
+        function limpiarSeleccionWeb() {
+            refaccionSeleccionadaWeb = null;
+            document.getElementById('inputAutoRefaccionWeb').value = '';
+            document.getElementById('tarjetaSeleccionWeb').classList.add('d-none');
+            document.getElementById('listaSugerenciasWeb').classList.add('d-none');
+            document.getElementById('inputAutoRefaccionWeb').focus();
+        }
+
+        document.addEventListener('click', function(e) {
+            const input = document.getElementById('inputAutoRefaccionWeb');
+            const lista = document.getElementById('listaSugerenciasWeb');
+            if (input && lista && !input.contains(e.target) && !lista.contains(e.target)) {
+                lista.classList.add('d-none');
+            }
         });
 
         function agregarPartidaWeb() {
-            const opt = selectVale.options[selectVale.selectedIndex];
-            if (!opt || !opt.value) {
-                alert("Selecciona una refacción primero.");
+            if (!refaccionSeleccionadaWeb) {
+                alert("Busca y selecciona una refacción de la lista primero.");
+                document.getElementById('inputAutoRefaccionWeb').focus();
                 return;
             }
-            const idRef = parseInt(opt.value, 10);
-            const dispTotal = parseInt(opt.dataset.disp || '0', 10);
-            const unidad = opt.dataset.unidad || 'Piezas';
+
+            const dispTotal = obtenerDispRealWeb(refaccionSeleccionadaWeb);
             const cant = parseInt(document.getElementById('cantidadPartidaWeb').value || '0', 10);
 
-            const yaAgregada = partidasValeWeb.find(p => p.id_refaccion === idRef);
-            const cantPrevia = yaAgregada ? yaAgregada.cantidad : 0;
-
-            if (cant <= 0 || (cantPrevia + cant) > dispTotal) {
-                alert(`Stock insuficiente. Disponibles en almacén: ${dispTotal} ${unidad}.`);
+            if (cant <= 0 || cant > dispTotal) {
+                alert(`Cantidad no válida. Solo hay ${dispTotal} ${refaccionSeleccionadaWeb.unidad} disponibles.`);
                 return;
             }
 
+            const yaAgregada = partidasValeWeb.find(p => p.id_refaccion === refaccionSeleccionadaWeb.id);
             if (yaAgregada) {
                 yaAgregada.cantidad += cant;
             } else {
                 partidasValeWeb.push({
-                    id_refaccion: idRef,
-                    codigo: opt.dataset.codigo || '',
-                    nombre: opt.dataset.nombre || '',
-                    unidad: unidad,
+                    id_refaccion: refaccionSeleccionadaWeb.id,
+                    codigo: refaccionSeleccionadaWeb.codigo,
+                    nombre: refaccionSeleccionadaWeb.nombre,
+                    unidad: refaccionSeleccionadaWeb.unidad,
                     cantidad: cant
                 });
             }
 
-            document.getElementById('cantidadPartidaWeb').value = 1;
+            limpiarSeleccionWeb();
             renderizarPartidasWeb();
         }
 
@@ -901,7 +1011,7 @@ $resMovs = $conn->query($sqlMovs);
         }
 
         document.getElementById('formModalValeWeb').addEventListener('submit', function(e) {
-            if (partidasValeWeb.length === 0 && selectVale.value) {
+            if (partidasValeWeb.length === 0 && refaccionSeleccionadaWeb) {
                 agregarPartidaWeb();
             }
             if (partidasValeWeb.length === 0) {
