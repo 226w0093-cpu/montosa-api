@@ -310,8 +310,45 @@
                     </button>
                 </div>
 
-                <!-- Buscador rápido y filtro de stock -->
-                <div class="mb-2 p-2 bg-light rounded border">
+                <!-- 1. Datos Generales del Vale -->
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <label class="form-label fw-semibold small">FOLIO DE VALE (*)</label>
+                        <input type="text" id="vale_folio" class="form-control form-control-lg text-uppercase fw-bold" placeholder="Ej: 59942" required>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label class="form-label fw-semibold small">N° SERIE ENFRIADOR</label>
+                        <input type="text" id="vale_serie_enfriador" class="form-control form-control-lg text-uppercase" placeholder="Ej: 681140305850">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-7 mb-3">
+                        <label class="form-label fw-semibold small">QUIÉN SOLICITA (*)</label>
+                        <input type="text" id="vale_solicitante" class="form-control form-control-lg" placeholder="Ej: Carlos López" required>
+                    </div>
+                    <div class="col-5 mb-3">
+                        <label class="form-label fw-semibold small">PUESTO / ÁREA (*)</label>
+                        <select id="vale_rol" class="form-select form-select-lg" required>
+                            <option value="Técnico Taller">Técnico Taller</option>
+                            <option value="Ayudante">Ayudante</option>
+                            <option value="Técnico de Ruta">Técnico de Ruta</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">OBSERVACIONES / MODELO ENFRIADOR</label>
+                    <input type="text" id="vale_observaciones" class="form-control" placeholder="Ej: CCV 192 - Falla de iluminación">
+                </div>
+
+                <!-- 2. Selector para Agregar Refacciones al Vale -->
+                <div class="p-3 bg-light rounded border border-secondary-subtle mb-3">
+                    <label class="form-label fw-bold small text-danger mb-2">
+                        <i class="bi bi-plus-circle-fill me-1"></i> AGREGAR REFACCIONES AL VALE
+                    </label>
+
+                    <!-- Buscador rápido y filtro de stock -->
                     <div class="input-group mb-2">
                         <span class="input-group-text bg-white"><i class="bi bi-search text-danger"></i></span>
                         <input type="text" id="buscadorRefaccionApp" class="form-control" placeholder="Buscar por código, nombre o familia..." oninput="renderizarSelectRefacciones()">
@@ -319,65 +356,47 @@
                             <i class="bi bi-x-lg"></i>
                         </button>
                     </div>
-                    <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
                         <div class="form-check form-switch m-0">
                             <input class="form-check-input" type="checkbox" id="soloConStockApp" checked onchange="renderizarSelectRefacciones()">
                             <label class="form-check-label small fw-bold text-dark" for="soloConStockApp">Solo con existencias (&gt;0)</label>
                         </div>
                         <small class="text-muted fw-semibold" id="contadorCatalogoApp">0 piezas</small>
                     </div>
-                </div>
 
-                <!-- Selector de Refacción -->
-                <div class="mb-3">
-                    <label class="form-label fw-semibold small">REFACCIÓN SOLICITADA (*)</label>
-                    <select id="vale_id_refaccion" class="form-select form-select-lg" required onchange="actualizarInfoStockSeleccionado()">
-                        <option value="">Cargando catálogo de almacén...</option>
-                    </select>
-                    <div id="infoStockPieza" class="small mt-1 fw-bold text-muted"></div>
-                </div>
-
-                <!-- Folio de Vale y Cantidad -->
-                <div class="row">
-                    <div class="col-6 mb-3">
-                        <label class="form-label fw-semibold small">FOLIO DE VALE (*)</label>
-                        <input type="text" id="vale_folio" class="form-control form-control-lg text-uppercase" placeholder="Ej: V-0145" required>
+                    <div class="mb-2">
+                        <select id="vale_id_refaccion" class="form-select form-select-lg" onchange="actualizarInfoStockSeleccionado()">
+                            <option value="">Cargando catálogo de almacén...</option>
+                        </select>
+                        <div id="infoStockPieza" class="small mt-1 fw-bold text-muted"></div>
                     </div>
-                    <div class="col-6 mb-3">
-                        <label class="form-label fw-semibold small">CANTIDAD TOMADA (*)</label>
-                        <input type="number" id="vale_cantidad" class="form-control form-control-lg fw-bold" min="1" value="1" required>
+
+                    <div class="row g-2 align-items-end">
+                        <div class="col-4">
+                            <label class="form-label fw-semibold small mb-1">CANTIDAD</label>
+                            <input type="number" id="vale_cantidad" class="form-control form-control-lg fw-bold text-center" min="1" value="1">
+                        </div>
+                        <div class="col-8">
+                            <button type="button" onclick="agregarPartidaAlVale()" class="btn btn-dark btn-lg w-100 fw-bold">
+                                <i class="bi bi-plus-lg me-1 text-warning"></i> Agregar al Vale
+                            </button>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Quién solicita y Puesto -->
+                <!-- 3. Lista de Refacciones Agregadas a este Vale -->
                 <div class="mb-3">
-                    <label class="form-label fw-semibold small">NOMBRE DE QUIEN SOLICITA (*)</label>
-                    <input type="text" id="vale_solicitante" class="form-control form-control-lg" placeholder="Ej: Carlos López" required>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label fw-semibold small">PUESTO / ÁREA (*)</label>
-                    <select id="vale_rol" class="form-select form-select-lg" required>
-                        <option value="Técnico Taller">Técnico Taller</option>
-                        <option value="Ayudante">Ayudante</option>
-                        <option value="Técnico de Ruta">Técnico de Ruta</option>
-                    </select>
-                </div>
-
-                <!-- Serie de Enfriador (Opcional) -->
-                <div class="mb-3">
-                    <label class="form-label fw-semibold small">N° SERIE DE ENFRIADOR (OPCIONAL)</label>
-                    <input type="text" id="vale_serie_enfriador" class="form-control form-control-lg text-uppercase" placeholder="Ej: FC3789002234">
-                </div>
-
-                <!-- Observaciones -->
-                <div class="mb-3">
-                    <label class="form-label fw-semibold small">OBSERVACIONES</label>
-                    <input type="text" id="vale_observaciones" class="form-control" placeholder="Ej: Cambio por falla en enfriamiento">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold small text-dark">REFACCIONES EN ESTE VALE:</span>
+                        <span class="badge bg-danger" id="contadorPartidasVale">0 piezas agregadas</span>
+                    </div>
+                    <div id="listaPartidasActuales" class="border rounded bg-white p-2">
+                        <div class="text-center text-muted small py-2">Aún no has agregado refacciones a este vale.</div>
+                    </div>
                 </div>
 
                 <button type="submit" class="btn btn-montosa btn-lg w-100 py-3 shadow">
-                    <i class="bi bi-receipt-cutoff me-1"></i> REGISTRAR VALE Y DESCONTAR
+                    <i class="bi bi-receipt-cutoff me-1"></i> REGISTRAR VALE COMPLETO Y DESCONTAR
                 </button>
             </form>
 
@@ -415,6 +434,7 @@
     const MAX_FOTOS = 5;
     let fotosActuales = [];
     let catalogoRefacciones = JSON.parse(localStorage.getItem('montosa_catalogo_refacciones') || '[]');
+    let partidasValeActual = [];
 
     const estatusTexto = {
         1: "REPARACIÓN EN PROCESO",
@@ -594,6 +614,7 @@
             secRefacciones.classList.remove('d-none');
             btnRefacciones.classList.add('active');
             renderizarSelectRefacciones();
+            renderizarPartidasValeActual();
             renderizarValesLocales();
             if (navigator.onLine) {
                 actualizarCatalogoRefacciones(true);
@@ -626,7 +647,7 @@
     }
     actualizarContador();
 
-    // --- LÓGICA DE CATÁLOGO Y VALES DE REFACCIONES ---
+    // --- LÓGICA DE CATÁLOGO Y VALES CON MÚLTIPLES REFACCIONES ---
     async function actualizarCatalogoRefacciones(silencioso = false) {
         if (!navigator.onLine) {
             if (!silencioso) alert("⚠️ Necesitas conexión a internet para descargar el stock actualizado del almacén.");
@@ -646,6 +667,12 @@
         }
     }
 
+    function obtenerStockDisponibleReal(ref) {
+        const stockBase = parseInt(ref.cantidad_disponible || '0', 10);
+        const enCarrito = partidasValeActual.find(p => p.id_refaccion === parseInt(ref.id_refaccion, 10));
+        return Math.max(0, stockBase - (enCarrito ? enCarrito.cantidad : 0));
+    }
+
     function renderizarSelectRefacciones() {
         const select = document.getElementById('vale_id_refaccion');
         const buscadorInput = document.getElementById('buscadorRefaccionApp');
@@ -657,7 +684,7 @@
         const valorPrevio = select.value;
 
         const filtradas = catalogoRefacciones.filter(ref => {
-            const disp = parseInt(ref.cantidad_disponible || '0', 10);
+            const disp = obtenerStockDisponibleReal(ref);
             if (soloConStock && disp <= 0) return false;
             if (!filtroTexto) return true;
             const textoItem = quitarAcentos(`${ref.codigo_pieza} ${ref.nombre_pieza} ${ref.familia || ''}`);
@@ -673,7 +700,7 @@
             : '<option value="">No se encontraron refacciones con ese filtro</option>';
 
         filtradas.forEach(ref => {
-            const disp = parseInt(ref.cantidad_disponible || '0', 10);
+            const disp = obtenerStockDisponibleReal(ref);
             const unidad = ref.unidad_medida || 'Piezas';
             const opt = document.createElement('option');
             opt.value = ref.id_refaccion;
@@ -690,9 +717,9 @@
             select.appendChild(opt);
         });
 
-        if (valorPrevio && Array.from(select.options).some(o => o.value === valorPrevio)) {
+        if (valorPrevio && Array.from(select.options).some(o => o.value === valorPrevio && !o.disabled)) {
             select.value = valorPrevio;
-        } else if (filtradas.length === 1 && parseInt(filtradas[0].cantidad_disponible || '0', 10) > 0) {
+        } else if (filtradas.length === 1 && obtenerStockDisponibleReal(filtradas[0]) > 0) {
             select.value = filtradas[0].id_refaccion;
         }
         actualizarInfoStockSeleccionado();
@@ -717,13 +744,11 @@
         info.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> Familia: <b>${familia}</b> | Disponibles: <span class="text-danger">${disp} ${unidad}</span>`;
     }
 
-    document.getElementById('formValeRefaccion').addEventListener('submit', async function(e) {
-        e.preventDefault();
-
+    function agregarPartidaAlVale() {
         const select = document.getElementById('vale_id_refaccion');
         const opt = select.options[select.selectedIndex];
         if (!opt || !opt.value) {
-            alert("Selecciona una refacción del catálogo.");
+            alert("Selecciona primero una refacción del catálogo.");
             return;
         }
 
@@ -737,6 +762,70 @@
             return;
         }
 
+        const existente = partidasValeActual.find(p => p.id_refaccion === idRef);
+        if (existente) {
+            existente.cantidad += cantidad;
+        } else {
+            partidasValeActual.push({
+                id_refaccion: idRef,
+                codigo_pieza: opt.dataset.codigo || '',
+                nombre_pieza: opt.dataset.nombre || '',
+                unidad_medida: unidad,
+                cantidad: cantidad
+            });
+        }
+
+        document.getElementById('vale_cantidad').value = 1;
+        document.getElementById('buscadorRefaccionApp').value = '';
+        renderizarPartidasValeActual();
+        renderizarSelectRefacciones();
+    }
+
+    function quitarPartidaDelVale(index) {
+        partidasValeActual.splice(index, 1);
+        renderizarPartidasValeActual();
+        renderizarSelectRefacciones();
+    }
+
+    function renderizarPartidasValeActual() {
+        const contenedor = document.getElementById('listaPartidasActuales');
+        const contador = document.getElementById('contadorPartidasVale');
+        contador.textContent = `${partidasValeActual.length} partida(s)`;
+
+        if (partidasValeActual.length === 0) {
+            contenedor.innerHTML = '<div class="text-center text-muted small py-2">Aún no has agregado refacciones a este vale.</div>';
+            return;
+        }
+
+        contenedor.innerHTML = partidasValeActual.map((p, idx) => `
+            <div class="d-flex justify-content-between align-items-center border-bottom py-2 px-1">
+                <div>
+                    <div class="fw-bold text-danger small">${p.codigo_pieza} — ${p.nombre_pieza}</div>
+                    <small class="text-dark fw-semibold">Cantidad: <span class="badge bg-dark">${p.cantidad} ${p.unidad_medida}</span></small>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="quitarPartidaDelVale(${idx})" title="Quitar refacción">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+        `).join('');
+    }
+
+    document.getElementById('formValeRefaccion').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        // Si el usuario seleccionó una pieza pero olvidó darle a "+ Agregar al Vale", la agregamos automáticamente si la lista está vacía
+        if (partidasValeActual.length === 0) {
+            const select = document.getElementById('vale_id_refaccion');
+            if (select.value) {
+                agregarPartidaAlVale();
+            }
+        }
+
+        if (partidasValeActual.length === 0) {
+            alert("⚠️ Agrega al menos una refacción a la lista del vale antes de registrar.");
+            return;
+        }
+
         const solicitante = document.getElementById('vale_solicitante').value.trim();
         const rol = document.getElementById('vale_rol').value;
         const folio = document.getElementById('vale_folio').value.trim().toUpperCase();
@@ -745,34 +834,34 @@
 
         const nuevoVale = {
             accion: "vale_refaccion",
-            id_refaccion: idRef,
-            codigo_pieza: opt.dataset.codigo || '',
-            nombre_pieza: opt.dataset.nombre || '',
-            unidad_medida: unidad,
             folio_vale: folio,
-            cantidad: cantidad,
             solicitante: solicitante,
             rol_solicitante: rol,
             serie_enfriador: serieEq,
             observaciones: obs,
+            items: partidasValeActual.map(p => ({ ...p })),
             fecha_local: obtenerFechaLocal(),
             sincronizado: false
         };
 
         // Descontar localmente de inmediato para evitar sobrepedidos offline
-        const idxCat = catalogoRefacciones.findIndex(r => parseInt(r.id_refaccion, 10) === idRef);
-        if (idxCat >= 0) {
-            catalogoRefacciones[idxCat].cantidad_disponible = Math.max(0, parseInt(catalogoRefacciones[idxCat].cantidad_disponible, 10) - cantidad);
-            localStorage.setItem('montosa_catalogo_refacciones', JSON.stringify(catalogoRefacciones));
-        }
+        partidasValeActual.forEach(item => {
+            const idxCat = catalogoRefacciones.findIndex(r => parseInt(r.id_refaccion, 10) === item.id_refaccion);
+            if (idxCat >= 0) {
+                catalogoRefacciones[idxCat].cantidad_disponible = Math.max(0, parseInt(catalogoRefacciones[idxCat].cantidad_disponible, 10) - item.cantidad);
+            }
+        });
+        localStorage.setItem('montosa_catalogo_refacciones', JSON.stringify(catalogoRefacciones));
 
         const valesGuardados = JSON.parse(localStorage.getItem('montosa_vales_pendientes') || '[]');
         valesGuardados.unshift(nuevoVale);
         localStorage.setItem('montosa_vales_pendientes', JSON.stringify(valesGuardados));
 
+        partidasValeActual = [];
         document.getElementById('formValeRefaccion').reset();
         document.getElementById('vale_solicitante').value = solicitante;
         document.getElementById('vale_rol').value = rol;
+        renderizarPartidasValeActual();
         renderizarSelectRefacciones();
         renderizarValesLocales();
         actualizarContador();
@@ -780,7 +869,7 @@
         if (navigator.onLine) {
             await sincronizarConServidor(true);
             await actualizarCatalogoRefacciones(true);
-            alert("✅ Vale registrado y descontado del inventario de almacén.");
+            alert("✅ Vale registrado con todas sus refacciones y descontado del almacén.");
         } else {
             alert("📴 Vale guardado en el celular (Modo Offline). Se descontará en el servidor en cuanto haya internet.");
         }
@@ -800,19 +889,28 @@
                 ? '<span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-cloud-check-fill"></i> Descontado</span>'
                 : '<span class="badge bg-warning-subtle text-dark border border-warning"><i class="bi bi-cloud-arrow-up"></i> Pendiente</span>';
 
+            // Soporta vales nuevos con múltiples partidas y vales antiguos de 1 pieza
+            const listaItems = Array.isArray(v.items) && v.items.length > 0
+                ? v.items
+                : [{ codigo_pieza: v.codigo_pieza, nombre_pieza: v.nombre_pieza, cantidad: v.cantidad, unidad_medida: v.unidad_medida || 'Piezas' }];
+
+            const itemsHtml = listaItems.map(it => `
+                <div class="small text-dark border-top pt-1 mt-1">
+                    <span class="fw-bold text-danger">-${it.cantidad} ${it.unidad_medida || 'Piezas'}</span> | <b>${it.codigo_pieza}</b> — ${it.nombre_pieza}
+                </div>
+            `).join('');
+
             return `
                 <div class="card mb-2 border border-secondary-subtle shadow-sm">
                     <div class="card-body p-2 px-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="fw-bold text-danger small">${v.codigo_pieza} — ${v.nombre_pieza}</span>
+                            <span class="fw-bold text-dark">Folio: <span class="text-danger">${v.folio_vale}</span></span>
                             ${syncBadge}
                         </div>
-                        <div class="small text-dark">
-                            <b>Folio:</b> ${v.folio_vale} | <b>Cantidad:</b> <span class="text-danger fw-bold">-${v.cantidad} ${v.unidad_medida || 'Piezas'}</span>
-                        </div>
-                        <div class="small text-muted">
+                        <div class="small text-muted mb-1">
                             <b>Solicitó:</b> ${v.solicitante} (${v.rol_solicitante}) ${v.serie_enfriador ? `| <b>Eq:</b> ${v.serie_enfriador}` : ''}
                         </div>
+                        ${itemsHtml}
                     </div>
                 </div>
             `;
