@@ -17,19 +17,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $codigo   = strtoupper(trim($conn->real_escape_string($_POST['codigo_pieza'] ?? '')));
         $nombre   = trim($conn->real_escape_string($_POST['nombre_pieza'] ?? ''));
         $unidad   = trim($conn->real_escape_string($_POST['unidad_medida'] ?? 'Piezas'));
+        $precio   = max(0, floatval($_POST['precio_unitario'] ?? 0));
         $familia  = strtoupper(trim($conn->real_escape_string($_POST['familia'] ?? 'GENERAL')));
         $cantidad = max(0, intval($_POST['cantidad_inicial'] ?? 0));
         $minimo   = max(0, intval($_POST['stock_minimo'] ?? 2));
 
         if (!empty($codigo) && !empty($nombre)) {
-            $sqlAlta = "INSERT INTO cat_refacciones (codigo_pieza, nombre_pieza, unidad_medida, familia, cantidad_disponible, stock_minimo) 
-                        VALUES ('$codigo', '$nombre', '$unidad', '$familia', $cantidad, $minimo)";
+            $sqlAlta = "INSERT INTO cat_refacciones (codigo_pieza, nombre_pieza, unidad_medida, precio_unitario, familia, cantidad_disponible, stock_minimo) 
+                        VALUES ('$codigo', '$nombre', '$unidad', $precio, '$familia', $cantidad, $minimo)";
             if ($conn->query($sqlAlta)) {
                 $idRef = intval($conn->insert_id);
                 if ($cantidad > 0 && $idRef > 0) {
                     $userEsc = $conn->real_escape_string($nombreUsuario);
                     $conn->query("INSERT INTO vales_refacciones (tipo_movimiento, folio_vale, id_refaccion, cantidad, solicitante, rol_solicitante, observaciones) 
-                                  VALUES ('ENTRADA_STOCK', 'ALTA-INICIAL', $idRef, $cantidad, '$userEsc', 'Almacén / Admin', 'Inventario inicial al dar de alta la pieza')");
+                                  VALUES ('ENTRADA_STOCK', 'ALTA-INICIAL', $idRef, $cantidad, '$userEsc', 'Administrativo', 'Inventario inicial al dar de alta la pieza')");
                 }
                 header("Location: stock_refacciones.php?msg=alta_ok");
                 exit();
@@ -40,13 +41,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
     }
 
-    // 2. Sumar nuevas piezas o editar cantidad/datos de una refacción existente
+    // 2. Sumar nuevas piezas o editar cantidad/datos/precio de una refacción existente
     if ($accion === 'actualizar_stock') {
         $idRef         = intval($_POST['id_refaccion'] ?? 0);
         $tipoAjuste    = $_POST['tipo_ajuste'] ?? 'sumar';
         $cantidadInput = max(0, intval($_POST['cantidad_ajuste'] ?? 0));
         $nombreEdit    = trim($conn->real_escape_string($_POST['nombre_pieza'] ?? ''));
         $unidadEdit    = trim($conn->real_escape_string($_POST['unidad_medida'] ?? 'Piezas'));
+        $precioEdit    = max(0, floatval($_POST['precio_unitario'] ?? 0));
         $familiaEdit   = strtoupper(trim($conn->real_escape_string($_POST['familia'] ?? 'GENERAL')));
         $minimoEdit    = max(0, intval($_POST['stock_minimo'] ?? 2));
         $motivo        = trim($conn->real_escape_string($_POST['observaciones'] ?? ''));
@@ -60,21 +62,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 if ($tipoAjuste === 'sumar') {
                     $nuevoStock = $stockAnterior + $cantidadInput;
                     $conn->query("UPDATE cat_refacciones 
-                                  SET nombre_pieza = '$nombreEdit', unidad_medida = '$unidadEdit', familia = '$familiaEdit', cantidad_disponible = $nuevoStock, stock_minimo = $minimoEdit 
+                                  SET nombre_pieza = '$nombreEdit', unidad_medida = '$unidadEdit', precio_unitario = $precioEdit, familia = '$familiaEdit', cantidad_disponible = $nuevoStock, stock_minimo = $minimoEdit 
                                   WHERE id_refaccion = $idRef");
                     if ($cantidadInput > 0) {
                         $obsFinal = !empty($motivo) ? $motivo : 'Ingreso de piezas nuevas a almacén';
                         $conn->query("INSERT INTO vales_refacciones (tipo_movimiento, folio_vale, id_refaccion, cantidad, solicitante, rol_solicitante, observaciones) 
-                                      VALUES ('ENTRADA_STOCK', 'REABASTO', $idRef, $cantidadInput, '$userEsc', 'Almacén / Admin', '$obsFinal')");
+                                      VALUES ('ENTRADA_STOCK', 'REABASTO', $idRef, $cantidadInput, '$userEsc', 'Administrativo', '$obsFinal')");
                     }
                 } else {
                     $nuevoStock = $cantidadInput;
                     $conn->query("UPDATE cat_refacciones 
-                                  SET nombre_pieza = '$nombreEdit', unidad_medida = '$unidadEdit', familia = '$familiaEdit', cantidad_disponible = $nuevoStock, stock_minimo = $minimoEdit 
+                                  SET nombre_pieza = '$nombreEdit', unidad_medida = '$unidadEdit', precio_unitario = $precioEdit, familia = '$familiaEdit', cantidad_disponible = $nuevoStock, stock_minimo = $minimoEdit 
                                   WHERE id_refaccion = $idRef");
                     $obsFinal = !empty($motivo) ? $motivo : "Ajuste manual de inventario (antes: $stockAnterior, ahora: $nuevoStock)";
                     $conn->query("INSERT INTO vales_refacciones (tipo_movimiento, folio_vale, id_refaccion, cantidad, solicitante, rol_solicitante, observaciones) 
-                                  VALUES ('AJUSTE', 'AJUSTE-FISICO', $idRef, $nuevoStock, '$userEsc', 'Almacén / Admin', '$obsFinal')");
+                                  VALUES ('AJUSTE', 'AJUSTE-FISICO', $idRef, $nuevoStock, '$userEsc', 'Administrativo', '$obsFinal')");
                 }
                 header("Location: stock_refacciones.php?msg=stock_ok");
                 exit();
@@ -86,7 +88,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if ($accion === 'registrar_vale_web') {
         $folio       = strtoupper(trim($conn->real_escape_string($_POST['folio_vale'] ?? '')));
         $solicitante = trim($conn->real_escape_string($_POST['solicitante'] ?? ''));
-        $rol         = trim($conn->real_escape_string($_POST['rol_solicitante'] ?? 'Técnico Taller'));
+        $rol         = 'Administrativo';
         $serieEq     = strtoupper(trim($conn->real_escape_string($_POST['serie_enfriador'] ?? '')));
         $obs         = trim($conn->real_escape_string($_POST['observaciones'] ?? ''));
 
@@ -298,7 +300,7 @@ $resMovs = $conn->query($sqlMovs);
                 </div>
             <?php elseif ($_GET['msg'] === 'stock_ok'): ?>
                 <div class="alert alert-success alert-dismissible fade show shadow-sm">
-                    <i class="bi bi-check-circle-fill me-2"></i> <strong>¡Inventario actualizado!</strong> Las existencias se modificaron correctamente.
+                    <i class="bi bi-check-circle-fill me-2"></i> <strong>¡Catálogo actualizado!</strong> Las existencias y el precio se guardaron correctamente.
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             <?php elseif ($_GET['msg'] === 'vale_ok'): ?>
@@ -390,6 +392,7 @@ $resMovs = $conn->query($sqlMovs);
                                 <th class="ps-3">CÓDIGO</th>
                                 <th>FAMILIA</th>
                                 <th>DESCRIPCIÓN DE REFACCIÓN</th>
+                                <th class="text-end">COSTO / PRECIO</th>
                                 <th class="text-center">DISPONIBLES</th>
                                 <th class="text-center">UNIDAD</th>
                                 <th class="text-center">ESTADO</th>
@@ -401,6 +404,7 @@ $resMovs = $conn->query($sqlMovs);
                                 <?php foreach ($listaCatalogo as $p): 
                                     $disp = (int)$p['cantidad_disponible'];
                                     $min = (int)$p['stock_minimo'];
+                                    $precio = floatval($p['precio_unitario'] ?? 0);
                                     $esBajo = ($disp > 0 && $disp <= $min);
                                     $familiaItem = !empty(trim($p['familia'] ?? '')) ? strtoupper(trim($p['familia'])) : 'GENERAL';
                                     $unidadItem = !empty(trim($p['unidad_medida'] ?? '')) ? trim($p['unidad_medida']) : 'Piezas';
@@ -409,6 +413,7 @@ $resMovs = $conn->query($sqlMovs);
                                         <td class="ps-3 fw-bold text-montosa"><?php echo htmlspecialchars($p['codigo_pieza']); ?></td>
                                         <td><span class="badge bg-light text-dark border"><?php echo htmlspecialchars($familiaItem); ?></span></td>
                                         <td class="fw-semibold"><?php echo htmlspecialchars($p['nombre_pieza']); ?></td>
+                                        <td class="text-end fw-bold text-dark">$<?php echo number_format($precio, 2); ?></td>
                                         <td class="text-center">
                                             <span class="fs-5 fw-bold <?php echo $disp == 0 ? 'text-muted' : ($esBajo ? 'text-warning' : 'text-success'); ?>">
                                                 <?php echo $disp; ?>
@@ -432,6 +437,7 @@ $resMovs = $conn->query($sqlMovs);
                                                 data-nombre="<?php echo htmlspecialchars($p['nombre_pieza']); ?>"
                                                 data-familia="<?php echo htmlspecialchars($familiaItem); ?>"
                                                 data-unidad="<?php echo htmlspecialchars($unidadItem); ?>"
+                                                data-precio="<?php echo number_format($precio, 2, '.', ''); ?>"
                                                 data-cantidad="<?php echo $disp; ?>"
                                                 data-minimo="<?php echo $min; ?>">
                                                 <i class="bi bi-plus-slash-minus me-1 text-danger"></i> Sumar / Editar
@@ -441,7 +447,7 @@ $resMovs = $conn->query($sqlMovs);
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="7" class="text-center py-5 text-muted">
+                                    <td colspan="8" class="text-center py-5 text-muted">
                                         <i class="bi bi-box2 fs-1 d-block mb-2 text-secondary"></i>
                                         Aún no hay refacciones dadas de alta. Haz clic en <strong>"Nueva Refacción"</strong> para agregar la primera.
                                     </td>
@@ -567,12 +573,16 @@ $resMovs = $conn->query($sqlMovs);
                         </div>
                     </div>
                     <div class="row">
-                        <div class="col-6 mb-3">
-                            <label class="form-label fw-bold small">CANTIDAD INICIAL (*)</label>
+                        <div class="col-4 mb-3">
+                            <label class="form-label fw-bold small">COSTO / PRECIO ($)</label>
+                            <input type="number" name="precio_unitario" class="form-control fw-bold" min="0" step="0.01" value="0.00" required>
+                        </div>
+                        <div class="col-4 mb-3">
+                            <label class="form-label fw-bold small">CANT. INICIAL (*)</label>
                             <input type="number" name="cantidad_inicial" class="form-control" min="0" value="1" required>
                         </div>
-                        <div class="col-6 mb-3">
-                            <label class="form-label fw-bold small">STOCK MÍNIMO ALERTA</label>
+                        <div class="col-4 mb-3">
+                            <label class="form-label fw-bold small">STOCK MÍNIMO</label>
                             <input type="number" name="stock_minimo" class="form-control" min="0" value="2" required>
                         </div>
                     </div>
@@ -585,12 +595,12 @@ $resMovs = $conn->query($sqlMovs);
         </div>
     </div>
 
-    <!-- Modal 2: Sumar Piezas Nuevas o Editar Stock -->
+    <!-- Modal 2: Sumar Piezas Nuevas o Editar Stock y Precio -->
     <div class="modal fade" id="modalEditarStock" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <form method="POST" action="stock_refacciones.php" class="modal-content border-0 shadow">
                 <div class="modal-header text-white" style="background-color: var(--montosa-rojo);">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-box-arrow-in-down me-2"></i>Actualizar Stock: <span id="editCodigoTitulo"></span></h5>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-box-arrow-in-down me-2"></i>Actualizar Pieza: <span id="editCodigoTitulo"></span></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
@@ -608,18 +618,22 @@ $resMovs = $conn->query($sqlMovs);
                     </div>
 
                     <div class="row">
-                        <div class="col-6 mb-3">
+                        <div class="col-4 mb-3">
                             <label class="form-label fw-bold small">FAMILIA</label>
                             <input type="text" name="familia" id="editFamiliaPieza" list="listaFamiliasDatalist" class="form-control text-uppercase" required>
                         </div>
-                        <div class="col-6 mb-3">
-                            <label class="form-label fw-bold small">UNIDAD DE MEDIDA</label>
+                        <div class="col-4 mb-3">
+                            <label class="form-label fw-bold small">UNIDAD</label>
                             <select name="unidad_medida" id="editUnidadPieza" class="form-select">
                                 <option value="Piezas">Piezas</option>
                                 <option value="Metros">Metros</option>
                                 <option value="Litros">Litros</option>
                                 <option value="Kilos">Kilos</option>
                             </select>
+                        </div>
+                        <div class="col-4 mb-3">
+                            <label class="form-label fw-bold small">COSTO / PRECIO ($)</label>
+                            <input type="number" name="precio_unitario" id="editPrecioPieza" class="form-control fw-bold text-primary" min="0" step="0.01" required>
                         </div>
                     </div>
 
@@ -644,7 +658,7 @@ $resMovs = $conn->query($sqlMovs);
 
                     <div class="mb-2">
                         <label class="form-label fw-bold small">NOTA / OBSERVACIÓN (OPCIONAL)</label>
-                        <input type="text" name="observaciones" class="form-control" placeholder="Ej: Llegó pedido de proveedor / Conteo semanal">
+                        <input type="text" name="observaciones" class="form-control" placeholder="Ej: Llegó pedido de proveedor / Actualización de costo">
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -655,7 +669,7 @@ $resMovs = $conn->query($sqlMovs);
         </div>
     </div>
 
-    <!-- Modal 3: Registrar Vale Manual desde Web (Con Autocompletado Inteligente) -->
+    <!-- Modal 3: Registrar Vale Manual desde Web (Puesto fijo Administrativo + Autocompletado Inteligente) -->
     <div class="modal fade" id="modalValeWeb" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <form method="POST" action="stock_refacciones.php" id="formModalValeWeb" class="modal-content border-0 shadow">
@@ -679,10 +693,8 @@ $resMovs = $conn->query($sqlMovs);
                         </div>
                         <div class="col-md-4 mb-3">
                             <label class="form-label fw-bold small">PUESTO / ÁREA (*)</label>
-                            <select name="rol_solicitante" class="form-select" required>
-                                <option value="Técnico Taller">Técnico Taller</option>
-                                <option value="Ayudante">Ayudante</option>
-                                <option value="Técnico de Ruta">Técnico de Ruta</option>
+                            <select name="rol_solicitante" class="form-select fw-semibold" required>
+                                <option value="Administrativo" selected>Administrativo</option>
                             </select>
                         </div>
                     </div>
@@ -798,9 +810,10 @@ $resMovs = $conn->query($sqlMovs);
             document.getElementById('editNombrePieza').value = btn.dataset.nombre;
             document.getElementById('editFamiliaPieza').value = btn.dataset.familia;
             document.getElementById('editUnidadPieza').value = btn.dataset.unidad;
+            document.getElementById('editPrecioPieza').value = btn.dataset.precio;
             document.getElementById('editStockMinimo').value = btn.dataset.minimo;
             document.getElementById('editTipoAjuste').value = 'sumar';
-            document.getElementById('editCantidadAjuste').value = 1;
+            document.getElementById('editCantidadAjuste').value = 0;
             document.getElementById('labelCantidadAjuste').textContent = 'UNIDADES A SUMAR (*)';
 
             const modal = new bootstrap.Modal(document.getElementById('modalEditarStock'));
@@ -812,7 +825,7 @@ $resMovs = $conn->query($sqlMovs);
             const input = document.getElementById('editCantidadAjuste');
             if (this.value === 'sumar') {
                 label.textContent = 'UNIDADES A SUMAR (*)';
-                input.value = 1;
+                input.value = 0;
             } else {
                 label.textContent = 'NUEVA CANTIDAD EXACTA (*)';
                 input.value = document.getElementById('editStockActualLabel').textContent;
@@ -861,7 +874,6 @@ $resMovs = $conn->query($sqlMovs);
             const soloStock = document.getElementById('soloStockModalWeb').checked;
             const q = quitarAcentos(input.value.trim());
 
-            // Si escribió un código exacto, auto-seleccionarlo al momento
             const coincidenciaExacta = CATALOGO_WEB.find(it => quitarAcentos(it.codigo) === q && q.length > 0);
             if (coincidenciaExacta) {
                 seleccionarRefaccionWeb(coincidenciaExacta.id);
