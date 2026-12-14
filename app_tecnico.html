@@ -352,10 +352,8 @@
                     </div>
                     <div class="col-5 mb-3">
                         <label class="form-label fw-semibold small">PUESTO / ÁREA (*)</label>
-                        <select id="vale_rol" class="form-select form-select-lg" required>
-                            <option value="Técnico Taller">Técnico Taller</option>
-                            <option value="Ayudante">Ayudante</option>
-                            <option value="Técnico de Ruta">Técnico de Ruta</option>
+                        <select id="vale_rol" class="form-select form-select-lg fw-semibold" required>
+                            <option value="Administrativo" selected>Administrativo</option>
                         </select>
                     </div>
                 </div>
@@ -874,7 +872,7 @@
         }
 
         const solicitante = document.getElementById('vale_solicitante').value.trim();
-        const rol = document.getElementById('vale_rol').value;
+        const rol = 'Administrativo';
         const folio = document.getElementById('vale_folio').value.trim().toUpperCase();
         const serieEq = document.getElementById('vale_serie_enfriador').value.trim().toUpperCase();
         const obs = document.getElementById('vale_observaciones').value.trim();
@@ -908,7 +906,7 @@
         limpiarSeleccionApp();
         document.getElementById('formValeRefaccion').reset();
         document.getElementById('vale_solicitante').value = solicitante;
-        document.getElementById('vale_rol').value = rol;
+        document.getElementById('vale_rol').value = 'Administrativo';
         renderizarPartidasValeActual();
         renderizarValesLocales();
         actualizarContador();
