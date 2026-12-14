@@ -11,9 +11,9 @@ require_once "conexion.php";
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $accionGet = $_GET['accion'] ?? '';
     if ($accionGet === 'catalogo_refacciones') {
-        $sqlCat = "SELECT id_refaccion, codigo_pieza, nombre_pieza, cantidad_disponible, stock_minimo 
+        $sqlCat = "SELECT id_refaccion, codigo_pieza, nombre_pieza, unidad_medida, familia, cantidad_disponible, stock_minimo 
                    FROM cat_refacciones 
-                   ORDER BY nombre_pieza ASC";
+                   ORDER BY (cantidad_disponible > 0) DESC, cantidad_disponible DESC, nombre_pieza ASC";
         $resCat = $conn->query($sqlCat);
         $items = [];
         if ($resCat && $resCat->num_rows > 0) {
@@ -21,6 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 $row['id_refaccion'] = intval($row['id_refaccion']);
                 $row['cantidad_disponible'] = intval($row['cantidad_disponible']);
                 $row['stock_minimo'] = intval($row['stock_minimo']);
+                $row['unidad_medida'] = $row['unidad_medida'] ?: 'Piezas';
+                $row['familia'] = $row['familia'] ?: 'GENERAL';
                 $items[] = $row;
             }
         }
