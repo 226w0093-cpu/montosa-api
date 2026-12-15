@@ -48,68 +48,118 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <style>
         :root {
             --montosa-rojo: #C8102E;
-            --montosa-rojo-oscuro: #9B0920;
+            --montosa-rojo-oscuro: #8E061C;
+            --montosa-naranja: #FF6B00;
         }
         body {
-            background: linear-gradient(135deg, #f4f6f9 0%, #e9ecef 100%);
+            background: linear-gradient(135deg, #8E061C 0%, #C8102E 45%, #FF6B00 100%);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            position: relative;
+            overflow: hidden;
+        }
+        /* Destellos decorativos suaves tipo Canva */
+        body::before, body::after {
+            content: "";
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        body::before {
+            width: 380px;
+            height: 380px;
+            background: rgba(255, 255, 255, 0.10);
+            top: -120px;
+            left: -100px;
+        }
+        body::after {
+            width: 320px;
+            height: 320px;
+            background: rgba(255, 214, 153, 0.16);
+            bottom: -100px;
+            right: -80px;
         }
         .login-card {
             width: 100%;
-            max-width: 400px;
+            max-width: 410px;
             border: none;
-            border-radius: 15px;
-            border-top: 6px solid var(--montosa-rojo);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.97);
+            box-shadow: 0 20px 50px rgba(80, 0, 15, 0.35);
+            position: relative;
+            z-index: 2;
         }
-        .btn-montosa {
-            background-color: var(--montosa-rojo);
-            color: white;
-            font-weight: bold;
+        .logo-pill {
+            display: inline-block;
+            background: linear-gradient(135deg, #FFF5F5 0%, #FFF3E8 100%);
+            padding: 12px 24px;
+            border-radius: 18px;
+            border: 1px solid rgba(200, 16, 46, 0.12);
+        }
+        .form-control:focus {
+            border-color: var(--montosa-naranja);
+            box-shadow: 0 0 0 0.25rem rgba(255, 107, 0, 0.2);
+        }
+        .input-group-text {
+            background-color: #FFF7F2;
+            border-color: #dee2e6;
+        }
+        .btn-montosa-vivo {
+            background: linear-gradient(90deg, #C8102E 0%, #FF6B00 100%);
+            color: #ffffff;
+            font-weight: 700;
+            letter-spacing: 0.5px;
             border: none;
+            border-radius: 50px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
-        .btn-montosa:hover {
-            background-color: var(--montosa-rojo-oscuro);
-            color: white;
+        .btn-montosa-vivo:hover {
+            background: linear-gradient(90deg, #A80B24 0%, #E85D00 100%);
+            color: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px rgba(200, 16, 46, 0.35);
         }
     </style>
 </head>
 <body>
-    <div class="card login-card bg-white p-4 mx-3">
+    <div class="card login-card p-4 p-sm-5 mx-3">
         <div class="text-center mb-4">
-            <img src="img/logo_montosa.png" alt="Montosa Logo" height="55" class="mb-2" onerror="this.style.display='none'">
-            <h5 class="fw-bold text-dark mb-0">CONTROL DE TALLER</h5>
-            <small class="text-muted">Acceso Administrativo</small>
+            <div class="logo-pill mb-3">
+                <img src="img/logo_montosa.png" alt="Montosa Logo" height="55" onerror="this.style.display='none'">
+            </div>
+            <h4 class="fw-bolder text-dark mb-1">CONTROL DE TALLER</h4>
+            <span class="badge rounded-pill px-3 py-1 fw-semibold" style="background-color: #FFF0E6; color: #D94E00;">
+                Acceso Administrativo
+            </span>
         </div>
 
         <?php if (!empty($error)): ?>
-            <div class="alert alert-danger py-2 small text-center">
+            <div class="alert alert-danger rounded-4 py-2 small text-center border-0 shadow-sm">
                 <i class="bi bi-exclamation-triangle-fill me-1"></i> <?php echo htmlspecialchars($error); ?>
             </div>
         <?php endif; ?>
 
         <form method="POST" action="login.php">
             <div class="mb-3">
-                <label class="form-label fw-semibold small text-secondary">USUARIO</label>
+                <label class="form-label fw-bold small text-secondary">USUARIO</label>
                 <div class="input-group">
-                    <span class="input-group-text bg-light"><i class="bi bi-person-fill text-danger"></i></span>
-                    <input type="text" name="usuario" class="form-control form-control-lg" placeholder="Ingresa tu usuario" required autofocus>
+                    <span class="input-group-text rounded-start-4"><i class="bi bi-person-fill" style="color: #C8102E;"></i></span>
+                    <input type="text" name="usuario" class="form-control form-control-lg rounded-end-4" placeholder="Ingresa tu usuario" required autofocus>
                 </div>
             </div>
 
             <div class="mb-4">
-                <label class="form-label fw-semibold small text-secondary">CONTRASEÑA</label>
+                <label class="form-label fw-bold small text-secondary">CONTRASEÑA</label>
                 <div class="input-group">
-                    <span class="input-group-text bg-light"><i class="bi bi-lock-fill text-danger"></i></span>
-                    <input type="password" name="password" class="form-control form-control-lg" placeholder="••••••••" required>
+                    <span class="input-group-text rounded-start-4"><i class="bi bi-lock-fill" style="color: #FF6B00;"></i></span>
+                    <input type="password" name="password" class="form-control form-control-lg rounded-end-4" placeholder="••••••••" required>
                 </div>
             </div>
 
-            <button type="submit" class="btn btn-montosa btn-lg w-100 py-2 shadow-sm">
+            <button type="submit" class="btn btn-montosa-vivo btn-lg w-100 py-3 shadow">
                 <i class="bi bi-box-arrow-in-right me-1"></i> INICIAR SESIÓN
             </button>
         </form>
