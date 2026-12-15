@@ -8,6 +8,43 @@ if (!isset($_SESSION['usuario_id'])) {
 require_once "conexion.php";
 $nombreUsuario = $_SESSION['usuario_nombre'] ?? 'Jefe Administrativo Servir';
 
+// Procesar actualización administrativa del equipo directamente
+if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST['accion'] ?? '') === 'actualizar_equipo') {
+    $idEquipo   = intval($_POST['id_equipo'] ?? 0);
+    $serie      = strtoupper(trim($conn->real_escape_string($_POST['numero_serie'] ?? '')));
+    $ubicacion  = trim($conn->real_escape_string($_POST['ubicacion'] ?? 'Orizaba'));
+    $compania   = strtoupper(trim($conn->real_escape_string($_POST['compania'] ?? '')));
+    $modelo     = trim($conn->real_escape_string($_POST['modelo'] ?? ''));
+    $fechaEq    = trim($conn->real_escape_string($_POST['fecha_equipos'] ?? ''));
+    $registrado = trim($conn->real_escape_string($_POST['registrado_por'] ?? ''));
+    $idEstatus  = intval($_POST['id_estatus'] ?? 1);
+    $revisado   = isset($_POST['revisado']) ? 1 : 0;
+    $obs        = trim($conn->real_escape_string($_POST['observaciones_tecnicas'] ?? ''));
+
+    if ($idEquipo > 0 && !empty($serie) && !empty($modelo)) {
+        $fechaSql = !empty($fechaEq) ? "'$fechaEq'" : "fecha_equipos";
+        $sqlUpdate = "UPDATE equipos SET 
+                        numero_serie = '$serie',
+                        ubicacion = '$ubicacion',
+                        compania = '$compania',
+                        modelo = '$modelo',
+                        fecha_equipos = $fechaSql,
+                        registrado_por = '$registrado',
+                        id_estatus = $idEstatus,
+                        revisado = $revisado,
+                        observaciones_tecnicas = '$obs',
+                        fecha_ultima_modificacion = NOW()
+                      WHERE id_equipo = $idEquipo";
+        if ($conn->query($sqlUpdate)) {
+            header("Location: dashboard.php?msg=actualizado");
+            exit();
+        } else {
+            header("Location: dashboard.php?msg=error");
+            exit();
+        }
+    }
+}
+
 // Consulta para obtener resumen de los 10 estatus oficiales
 $sqlEstatus = "SELECT c.id_estatus, c.nombre_estatus, COUNT(e.id_equipo) as total 
                FROM cat_estatus c 
@@ -234,6 +271,7 @@ function badgeEstatus($id, $nombre) {
                                     }
                                     $cantFotos = count($fotosEq);
                                     $fotosJson = htmlspecialchars(json_encode($fotosEq), ENT_QUOTES, 'UTF-8');
+                                    $fechaIso = !empty($e['fecha_equipos']) ? date('Y-m-d', strtotime($e['fecha_equipos'])) : '';
                                 ?>
                                     <tr>
                                         <td class="ps-3"><small class="fw-semibold"><?php echo !empty($e['fecha_equipos']) ? date('d/m/Y', strtotime($e['fecha_equipos'])) : '-'; ?></small></td>
@@ -267,12 +305,12 @@ function badgeEstatus($id, $nombre) {
                                                 data-id="<?php echo $idEq; ?>"
                                                 data-serie="<?php echo htmlspecialchars($e['numero_serie']); ?>"
                                                 data-modelo="<?php echo htmlspecialchars($e['modelo']); ?>"
-                                                data-compania="<?php echo htmlspecialchars($e['compania'] ?? 'N/A'); ?>"
+                                                data-compania="<?php echo htmlspecialchars($e['compania'] ?? ''); ?>"
                                                 data-ubicacion="<?php echo htmlspecialchars($e['ubicacion'] ?? 'Orizaba'); ?>"
                                                 data-idestatus="<?php echo (int)$e['id_estatus']; ?>"
                                                 data-revisado="<?php echo (int)$e['revisado']; ?>"
-                                                data-registrado="<?php echo htmlspecialchars($e['registrado_por'] ?? 'Sin especificar'); ?>"
-                                                data-fecha="<?php echo !empty($e['fecha_equipos']) ? date('d/m/Y', strtotime($e['fecha_equipos'])) : '-'; ?>"
+                                                data-registrado="<?php echo htmlspecialchars($e['registrado_por'] ?? ''); ?>"
+                                                data-fechaiso="<?php echo $fechaIso; ?>"
                                                 data-obs="<?php echo htmlspecialchars($e['observaciones_tecnicas'] ?? ''); ?>"
                                                 data-fotos="<?php echo $fotosJson; ?>">
                                                 <?php if ($cantFotos > 0): ?>
@@ -355,7 +393,7 @@ function badgeEstatus($id, $nombre) {
         </div>
     </div>
 
-    <!-- Modal para editar serie/estatus y visualizar galería fotográfica del equipo -->
+    <!-- Modal para editar todos los datos del equipo y visualizar galería fotográfica -->
     <div class="modal fade" id="modalDetalleEquipo" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered">
             <div class="modal-content border-0 shadow">
@@ -366,43 +404,60 @@ function badgeEstatus($id, $nombre) {
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-3">
-                            <small class="text-muted d-block fw-bold">UBICACIÓN</small>
-                            <span id="modalUbicacion" class="fw-semibold"></span>
-                        </div>
-                        <div class="col-md-3">
-                            <small class="text-muted d-block fw-bold">COMPAÑÍA</small>
-                            <span id="modalCompania"></span>
-                        </div>
-                        <div class="col-md-3">
-                            <small class="text-muted d-block fw-bold">MODELO</small>
-                            <span id="modalModelo"></span>
-                        </div>
-                        <div class="col-md-3">
-                            <small class="text-muted d-block fw-bold">FECHA INSPECCIÓN</small>
-                            <span id="modalFecha"></span>
-                        </div>
-                        <div class="col-md-12">
-                            <small class="text-muted d-block fw-bold">REGISTRADO POR</small>
-                            <span id="modalRegistrado" class="fw-semibold"></span>
-                        </div>
-                    </div>
-
-                    <!-- Formulario Administrativo para Editar Serie, Estatus y Observaciones -->
-                    <form method="POST" action="actualizar_estatus.php" class="bg-light p-3 rounded border border-danger-subtle mb-4">
+                    <!-- Formulario Administrativo Completo -->
+                    <form method="POST" action="dashboard.php" class="bg-light p-3 rounded border border-danger-subtle mb-4">
                         <h6 class="fw-bold text-danger mb-3">
                             <i class="bi bi-shield-lock-fill me-1"></i> ACTUALIZACIÓN ADMINISTRATIVA DEL EQUIPO
                         </h6>
+                        <input type="hidden" name="accion" value="actualizar_equipo">
                         <input type="hidden" name="id_equipo" id="editIdEquipo">
 
-                        <div class="row g-3 align-items-end">
+                        <!-- Fila 1: Ubicación, Compañía, Modelo, Fecha Inspección -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold small">UBICACIÓN</label>
+                                <select name="ubicacion" id="editUbicacion" class="form-select fw-semibold" required>
+                                    <option value="Córdoba">Córdoba</option>
+                                    <option value="Orizaba">Orizaba</option>
+                                    <option value="Mega">Mega</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold small">COMPAÑÍA</label>
+                                <select name="compania" id="editCompania" class="form-select fw-semibold text-uppercase" required>
+                                    <option value="CERVEZA">CERVEZA</option>
+                                    <option value="BONAFONT">BONAFONT</option>
+                                    <option value="PEÑAFIEL">PEÑAFIEL</option>
+                                    <option value="NOVOHIELO">NOVOHIELO</option>
+                                    <option value="RED BULL">RED BULL</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold small">MODELO</label>
+                                <input type="text" name="modelo" id="editModelo" class="form-control fw-semibold" placeholder="Ej: CCV320, CBH-60" required>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold small">FECHA INSPECCIÓN</label>
+                                <input type="date" name="fecha_equipos" id="editFechaEquipos" class="form-control fw-semibold" required>
+                            </div>
+                        </div>
+
+                        <!-- Fila 2: Número de Serie, Registrado Por, Estatus, Revisado -->
+                        <div class="row g-3 align-items-end mb-3">
                             <div class="col-md-3">
                                 <label class="form-label fw-bold small">NÚMERO DE SERIE</label>
                                 <input type="text" name="numero_serie" id="editNumeroSerie" class="form-control fw-bold text-uppercase" required>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold small">REGISTRADO POR</label>
+                                <input type="text" name="registrado_por" id="editRegistradoPor" class="form-control fw-semibold" placeholder="Nombre del técnico / responsable" required>
+                            </div>
+
+                            <div class="col-md-3">
                                 <label class="form-label fw-bold small">ESTATUS DEL ENFRIADOR</label>
                                 <select name="id_estatus" id="editIdEstatus" class="form-select fw-semibold" required>
                                     <option value="1">REPARACIÓN EN PROCESO</option>
@@ -426,16 +481,19 @@ function badgeEstatus($id, $nombre) {
                                     </label>
                                 </div>
                             </div>
+                        </div>
 
-                            <div class="col-md-2">
-                                <button type="submit" class="btn btn-montosa-danger w-100 fw-bold">
-                                    <i class="bi bi-save-fill me-1"></i> Guardar
-                                </button>
-                            </div>
-
-                            <div class="col-12">
+                        <!-- Fila 3: Observaciones y Botón Guardar -->
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-10">
                                 <label class="form-label fw-bold small">OBSERVACIONES TÉCNICAS / ADMINISTRATIVAS</label>
                                 <textarea name="observaciones_tecnicas" id="editObs" class="form-control" rows="2" placeholder="Escribe observaciones o motivo del cambio (ej. cliente al que se presta)..."></textarea>
+                            </div>
+
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-montosa-danger w-100 fw-bold py-2">
+                                    <i class="bi bi-save-fill me-1"></i> Guardar
+                                </button>
                             </div>
                         </div>
                     </form>
@@ -479,17 +537,26 @@ function badgeEstatus($id, $nombre) {
             win.document.write(`<body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;height:100vh;"><img src="${src}" style="max-width:100%;max-height:100%;"></body>`);
         }
 
+        function setSelectValue(selectEl, val) {
+            if (!val) return;
+            const existe = Array.from(selectEl.options).some(opt => opt.value === val);
+            if (!existe) {
+                selectEl.add(new Option(val, val));
+            }
+            selectEl.value = val;
+        }
+
         function verDetalleEquipo(btn) {
             document.getElementById('modalSerie').textContent = btn.dataset.serie;
-            document.getElementById('modalModelo').textContent = btn.dataset.modelo;
-            document.getElementById('modalCompania').textContent = btn.dataset.compania;
-            document.getElementById('modalUbicacion').textContent = btn.dataset.ubicacion;
-            document.getElementById('modalRegistrado').textContent = btn.dataset.registrado;
-            document.getElementById('modalFecha').textContent = btn.dataset.fecha;
 
-            // Llenar formulario de edición administrativa
+            // Llenar formulario completo de edición administrativa
             document.getElementById('editIdEquipo').value = btn.dataset.id;
-            document.getElementById('editNumeroSerie').value = btn.dataset.serie;
+            setSelectValue(document.getElementById('editUbicacion'), btn.dataset.ubicacion || 'Orizaba');
+            setSelectValue(document.getElementById('editCompania'), (btn.dataset.compania || 'CERVEZA').toUpperCase());
+            document.getElementById('editModelo').value = btn.dataset.modelo || '';
+            document.getElementById('editFechaEquipos').value = btn.dataset.fechaiso || '';
+            document.getElementById('editNumeroSerie').value = btn.dataset.serie || '';
+            document.getElementById('editRegistradoPor').value = btn.dataset.registrado || '';
             document.getElementById('editIdEstatus').value = btn.dataset.idestatus || 1;
             document.getElementById('editRevisado').checked = parseInt(btn.dataset.revisado) === 1;
             document.getElementById('editObs').value = btn.dataset.obs || '';
