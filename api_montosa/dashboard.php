@@ -600,8 +600,12 @@ function badgeEstatus($id, $nombre) {
             let filter = quitarAcentos(this.value);
             let rows = document.querySelectorAll('#tablaEquipos tbody tr');
             rows.forEach(row => {
-                let text = quitarAcentos(row.textContent);
-                row.style.display = text.includes(filter) ? '' : 'none';
+                // Filtra por todas las columnas excepto OBSERVACIONES (índice 8) y ACCIONES (índice 10)
+                let textoFiltrable = Array.from(row.cells)
+                    .filter((_, idx) => idx !== 8 && idx !== 10)
+                    .map(td => td.textContent)
+                    .join(' ');
+                row.style.display = quitarAcentos(textoFiltrable).includes(filter) ? '' : 'none';
             });
         });
 
