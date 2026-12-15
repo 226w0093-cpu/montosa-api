@@ -14,7 +14,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST['accion'] ?? '') === 'actua
     $serie      = strtoupper(trim($conn->real_escape_string($_POST['numero_serie'] ?? '')));
     $ubicacion  = trim($conn->real_escape_string($_POST['ubicacion'] ?? 'Orizaba'));
     $compania   = strtoupper(trim($conn->real_escape_string($_POST['compania'] ?? '')));
-    $modelo     = trim($conn->real_escape_string($_POST['modelo'] ?? ''));
+    $modelo     = strtoupper(trim($conn->real_escape_string($_POST['modelo'] ?? '')));
     $fechaEq    = trim($conn->real_escape_string($_POST['fecha_equipos'] ?? ''));
     $registrado = trim($conn->real_escape_string($_POST['registrado_por'] ?? ''));
     $idEstatus  = intval($_POST['id_estatus'] ?? 1);
@@ -272,6 +272,7 @@ function badgeEstatus($id, $nombre) {
                                     $cantFotos = count($fotosEq);
                                     $fotosJson = htmlspecialchars(json_encode($fotosEq), ENT_QUOTES, 'UTF-8');
                                     $fechaIso = !empty($e['fecha_equipos']) ? date('Y-m-d', strtotime($e['fecha_equipos'])) : '';
+                                    $modeloUpper = strtoupper($e['modelo'] ?? '');
                                 ?>
                                     <tr>
                                         <td class="ps-3"><small class="fw-semibold"><?php echo !empty($e['fecha_equipos']) ? date('d/m/Y', strtotime($e['fecha_equipos'])) : '-'; ?></small></td>
@@ -281,7 +282,7 @@ function badgeEstatus($id, $nombre) {
                                             </span>
                                         </td>
                                         <td><span class="badge bg-light text-dark border text-uppercase"><?php echo htmlspecialchars($e['compania'] ?? 'N/A'); ?></span></td>
-                                        <td class="fw-semibold"><?php echo htmlspecialchars($e['modelo']); ?></td>
+                                        <td class="fw-semibold text-uppercase"><?php echo htmlspecialchars($modeloUpper); ?></td>
                                         <td class="fw-bold text-montosa"><?php echo htmlspecialchars($e['numero_serie']); ?></td>
                                         <td><?php echo badgeEstatus($e['id_estatus'], $e['nombre_estatus']); ?></td>
                                         <td>
@@ -304,7 +305,7 @@ function badgeEstatus($id, $nombre) {
                                                 onclick="verDetalleEquipo(this)"
                                                 data-id="<?php echo $idEq; ?>"
                                                 data-serie="<?php echo htmlspecialchars($e['numero_serie']); ?>"
-                                                data-modelo="<?php echo htmlspecialchars($e['modelo']); ?>"
+                                                data-modelo="<?php echo htmlspecialchars($modeloUpper); ?>"
                                                 data-compania="<?php echo htmlspecialchars($e['compania'] ?? ''); ?>"
                                                 data-ubicacion="<?php echo htmlspecialchars($e['ubicacion'] ?? 'Orizaba'); ?>"
                                                 data-idestatus="<?php echo (int)$e['id_estatus']; ?>"
@@ -371,7 +372,7 @@ function badgeEstatus($id, $nombre) {
                                         </td>
                                         <td><small class="fw-bold"><?php echo date('d/m/Y h:i A', strtotime($b['fecha_movimiento'])); ?></small></td>
                                         <td class="fw-bold text-montosa"><?php echo htmlspecialchars($b['numero_serie']); ?></td>
-                                        <td><small class="fw-semibold"><?php echo htmlspecialchars($b['modelo']); ?></small></td>
+                                        <td><small class="fw-semibold text-uppercase"><?php echo htmlspecialchars(strtoupper($b['modelo'] ?? '')); ?></small></td>
                                         <td><span class="badge bg-light text-dark border"><?php echo htmlspecialchars($b['cliente_id']); ?></span></td>
                                         <td><small><?php echo htmlspecialchars($b['origen_destino']); ?></small></td>
                                         <td><small class="text-muted"><i class="bi bi-truck me-1"></i><?php echo htmlspecialchars($b['responsable_traslado']); ?></small></td>
@@ -436,7 +437,7 @@ function badgeEstatus($id, $nombre) {
 
                             <div class="col-md-3">
                                 <label class="form-label fw-bold small">MODELO</label>
-                                <input type="text" name="modelo" id="editModelo" class="form-control fw-semibold" placeholder="Ej: CCV320, CBH-60" required>
+                                <input type="text" name="modelo" id="editModelo" class="form-control fw-semibold text-uppercase" placeholder="Ej: CCV320, CBH-60" required>
                             </div>
 
                             <div class="col-md-3">
@@ -553,7 +554,7 @@ function badgeEstatus($id, $nombre) {
             document.getElementById('editIdEquipo').value = btn.dataset.id;
             setSelectValue(document.getElementById('editUbicacion'), btn.dataset.ubicacion || 'Orizaba');
             setSelectValue(document.getElementById('editCompania'), (btn.dataset.compania || 'CERVEZA').toUpperCase());
-            document.getElementById('editModelo').value = btn.dataset.modelo || '';
+            document.getElementById('editModelo').value = (btn.dataset.modelo || '').toUpperCase();
             document.getElementById('editFechaEquipos').value = btn.dataset.fechaiso || '';
             document.getElementById('editNumeroSerie').value = btn.dataset.serie || '';
             document.getElementById('editRegistradoPor').value = btn.dataset.registrado || '';
