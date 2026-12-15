@@ -89,25 +89,25 @@ function badgeEstatus($id, $nombre) {
     $texto = htmlspecialchars(strtoupper($nombre ?? 'REPARACIÓN EN PROCESO'));
     switch ((int)$id) {
         case 2:
-            return "<span class='badge bg-success bg-opacity-10 text-success border border-success px-2 py-1'>$texto</span>";
+            return "<span class='badge rounded-pill bg-success bg-opacity-10 text-success border border-success px-2 py-1'>$texto</span>";
         case 3:
-            return "<span class='badge bg-warning bg-opacity-10 text-dark border border-warning px-2 py-1'>$texto</span>";
+            return "<span class='badge rounded-pill bg-warning bg-opacity-10 text-dark border border-warning px-2 py-1'>$texto</span>";
         case 4:
-            return "<span class='badge bg-primary bg-opacity-10 text-primary border border-primary px-2 py-1'>$texto</span>";
+            return "<span class='badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary px-2 py-1'>$texto</span>";
         case 5:
-            return "<span class='badge bg-secondary bg-opacity-10 text-secondary border border-secondary px-2 py-1'>$texto</span>";
+            return "<span class='badge rounded-pill bg-secondary bg-opacity-10 text-secondary border border-secondary px-2 py-1'>$texto</span>";
         case 6:
-            return "<span class='badge bg-info bg-opacity-10 text-dark border border-info px-2 py-1'>$texto</span>";
+            return "<span class='badge rounded-pill bg-info bg-opacity-10 text-dark border border-info px-2 py-1'>$texto</span>";
         case 7:
-            return "<span class='badge bg-dark text-white px-2 py-1'>$texto</span>";
+            return "<span class='badge rounded-pill bg-dark text-white px-2 py-1'>$texto</span>";
         case 8:
-            return "<span class='badge text-white px-2 py-1' style='background-color: #6f42c1;'>$texto</span>";
+            return "<span class='badge rounded-pill text-white px-2 py-1' style='background-color: #6f42c1;'>$texto</span>";
         case 9:
-            return "<span class='badge text-white px-2 py-1' style='background-color: #fd7e14;'>$texto</span>";
+            return "<span class='badge rounded-pill text-white px-2 py-1' style='background-color: #fd7e14;'>$texto</span>";
         case 10:
-            return "<span class='badge text-white px-2 py-1' style='background-color: #6c2c3e;'>$texto</span>";
+            return "<span class='badge rounded-pill text-white px-2 py-1' style='background-color: #6c2c3e;'>$texto</span>";
         default:
-            return "<span class='badge bg-danger bg-opacity-10 text-danger border border-danger px-2 py-1'>$texto</span>";
+            return "<span class='badge rounded-pill bg-danger bg-opacity-10 text-danger border border-danger px-2 py-1'>$texto</span>";
     }
 }
 ?>
@@ -125,43 +125,109 @@ function badgeEstatus($id, $nombre) {
         :root {
             --montosa-rojo: #C8102E;
             --montosa-rojo-oscuro: #9B0920;
-            --montosa-gris-fondo: #F8F9FA;
+            --montosa-naranja: #FF6B00;
         }
         body { 
-            background-color: var(--montosa-gris-fondo); 
+            background: linear-gradient(160deg, #FFF5F5 0%, #FFF7EE 45%, #F8F9FA 100%);
+            min-height: 100vh;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
         .navbar-montosa { 
-            background-color: var(--montosa-rojo); 
-            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+            background: linear-gradient(90deg, #9B0920 0%, #C8102E 52%, #FF6B00 100%);
+            box-shadow: 0 4px 18px rgba(200, 16, 46, 0.25);
+        }
+        .titulo-gradiente {
+            background: linear-gradient(90deg, #9B0920 0%, #C8102E 50%, #FF6B00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
         }
         .card-counter { 
-            border-radius: 8px; 
-            border: 2px solid transparent; 
-            border-top: 4px solid var(--montosa-rojo);
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            transition: transform 0.2s, box-shadow 0.2s;
+            border-radius: 18px; 
+            border: 2px solid rgba(200, 16, 46, 0.10); 
+            box-shadow: 0 8px 20px rgba(200, 16, 46, 0.06);
+            transition: all 0.25s ease;
             cursor: pointer;
             user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+        .card-counter::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #C8102E 0%, #FF6B00 100%);
         }
         .card-counter:hover { 
-            transform: translateY(-3px); 
-            box-shadow: 0 6px 14px rgba(200, 16, 46, 0.14);
+            transform: translateY(-4px); 
+            border-color: var(--montosa-naranja);
+            box-shadow: 0 12px 26px rgba(255, 107, 0, 0.18);
         }
-        .btn-montosa-danger {
-            background-color: var(--montosa-rojo);
-            color: white;
+        .numero-gradiente {
+            background: linear-gradient(135deg, #C8102E 0%, #FF6B00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .card-panel-vivo {
+            border-radius: 20px;
+            border: 1px solid rgba(200, 16, 46, 0.10);
+            box-shadow: 0 12px 30px rgba(200, 16, 46, 0.07);
+            overflow: hidden;
+        }
+        .btn-montosa-vivo {
+            background: linear-gradient(90deg, #C8102E 0%, #FF6B00 100%);
+            color: #ffffff;
             border: none;
+            border-radius: 50px;
+            font-weight: 700;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
-        .btn-montosa-danger:hover {
-            background-color: var(--montosa-rojo-oscuro);
-            color: white;
+        .btn-montosa-vivo:hover {
+            background: linear-gradient(90deg, #A80B24 0%, #E85D00 100%);
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(200, 16, 46, 0.3);
+        }
+        .btn-nav-pill {
+            border-radius: 50px;
+            font-weight: 700;
+            transition: transform 0.2s ease;
+        }
+        .btn-nav-pill:hover {
+            transform: translateY(-1px);
         }
         .table-header-montosa {
-            background-color: #212529;
+            background: linear-gradient(90deg, #212529 0%, #343A40 100%);
             color: white;
         }
+        .table-header-montosa th {
+            border: none;
+            font-size: 0.8rem;
+            letter-spacing: 0.4px;
+            padding-top: 13px;
+            padding-bottom: 13px;
+        }
+        .table-hover tbody tr:hover {
+            background-color: rgba(255, 107, 0, 0.04);
+        }
         .text-montosa { color: var(--montosa-rojo); }
+        #buscador {
+            border-radius: 50px;
+            padding-left: 16px;
+            padding-right: 16px;
+            border: 2px solid rgba(200, 16, 46, 0.2);
+        }
+        #buscador:focus {
+            border-color: var(--montosa-naranja);
+            box-shadow: 0 0 0 0.2rem rgba(255, 107, 0, 0.18);
+        }
+        .modal-header-vivo {
+            background: linear-gradient(90deg, #9B0920 0%, #C8102E 52%, #FF6B00 100%);
+            color: white;
+        }
         .galeria-modal-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -171,13 +237,14 @@ function badgeEstatus($id, $nombre) {
             width: 100%;
             height: 220px;
             object-fit: cover;
-            border-radius: 8px;
-            border: 1px solid #dee2e6;
+            border-radius: 14px;
+            border: 2px solid #FFF0E6;
             cursor: zoom-in;
-            transition: transform 0.2s;
+            transition: transform 0.2s, box-shadow 0.2s;
         }
         .galeria-modal-item img:hover {
             transform: scale(1.02);
+            box-shadow: 0 8px 20px rgba(200, 16, 46, 0.18);
         }
     </style>
 </head>
@@ -185,8 +252,8 @@ function badgeEstatus($id, $nombre) {
 
     <nav class="navbar navbar-expand-lg navbar-dark navbar-montosa mb-4 px-4 py-2">
         <div class="container-fluid">
-            <a class="navbar-brand d-flex align-items-center bg-white px-3 py-1 rounded-3 shadow-sm" href="menu.php">
-                <img src="img/logo_montosa.png" alt="Montosa Logo" height="38" class="me-2" onerror="this.style.display='none'">
+            <a class="navbar-brand d-flex align-items-center bg-white px-3 py-1 rounded-pill shadow-sm" href="menu.php">
+                <img src="img/logo_montosa.png" alt="Montosa Logo" height="36" class="me-2" onerror="this.style.display='none'">
                 <span class="text-dark fw-bold border-start border-2 border-danger ps-2 ms-1" style="font-size: 0.85rem;">
                     TALLER DE REFRIGERACIÓN
                 </span>
@@ -195,16 +262,16 @@ function badgeEstatus($id, $nombre) {
                 <span class="text-white me-2 d-none d-lg-inline fw-semibold">
                     <i class="bi bi-person-badge-fill me-1"></i> <?php echo htmlspecialchars($nombreUsuario); ?>
                 </span>
-                <a href="menu.php" class="btn btn-outline-light btn-sm fw-bold px-3">
+                <a href="menu.php" class="btn btn-outline-light btn-sm btn-nav-pill px-3">
                     <i class="bi bi-grid-fill me-1"></i> Menú
                 </a>
-                <a href="stock_refacciones.php" class="btn btn-dark btn-sm fw-bold px-3">
+                <a href="stock_refacciones.php" class="btn btn-dark btn-sm btn-nav-pill px-3 shadow-sm">
                     <i class="bi bi-box-seam-fill text-warning me-1"></i> Ir a Stock
                 </a>
-                <a href="exportar_excel.php" class="btn btn-light btn-sm fw-bold text-danger border-0 shadow-sm px-3">
+                <a href="exportar_excel.php" class="btn btn-light btn-sm btn-nav-pill text-danger border-0 shadow-sm px-3">
                     <i class="bi bi-file-earmark-excel-fill text-success me-1"></i> Exportar a Excel
                 </a>
-                <a href="logout.php" class="btn btn-outline-light btn-sm fw-bold px-3" title="Cerrar Sesión">
+                <a href="logout.php" class="btn btn-outline-light btn-sm btn-nav-pill px-3" title="Cerrar Sesión">
                     <i class="bi bi-box-arrow-right"></i> Salir
                 </a>
             </div>
@@ -214,20 +281,22 @@ function badgeEstatus($id, $nombre) {
     <div class="container-fluid px-4">
 
         <?php if (isset($_GET['msg']) && $_GET['msg'] === 'actualizado'): ?>
-            <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm" role="alert">
                 <i class="bi bi-check-circle-fill me-2"></i> <strong>¡Equipo actualizado!</strong> Los cambios del enfriador se guardaron correctamente en la nube.
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         <?php elseif (isset($_GET['msg']) && $_GET['msg'] === 'error'): ?>
-            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm" role="alert">
                 <i class="bi bi-exclamation-triangle-fill me-2"></i> No se pudo actualizar el equipo (verifica que el número de serie no esté duplicado).
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         <?php endif; ?>
         
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="m-0 text-secondary fw-bold"><i class="bi bi-speedometer2 me-1"></i> RESUMEN OPERATIVO DEL TALLER</h5>
-            <small class="text-muted"><i class="bi bi-funnel-fill text-danger me-1"></i> Clic en una tarjeta para filtrar por estatus</small>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h5 class="m-0 titulo-gradiente"><i class="bi bi-speedometer2 me-1"></i> RESUMEN OPERATIVO DEL TALLER</h5>
+            <span class="badge rounded-pill px-3 py-2 fw-semibold" style="background-color: #FFF0E6; color: #D94E00;">
+                <i class="bi bi-funnel-fill me-1"></i> Clic en una tarjeta para filtrar por estatus
+            </span>
         </div>
 
         <div class="row mb-4">
@@ -243,36 +312,36 @@ function badgeEstatus($id, $nombre) {
                              data-estatus-card="<?php echo $idEstCard; ?>"
                              data-estatus-nombre="<?php echo htmlspecialchars($nombreEstCard); ?>"
                              onclick="toggleFiltroEstatus(<?php echo $idEstCard; ?>, '<?php echo htmlspecialchars($nombreEstCard, ENT_QUOTES, 'UTF-8'); ?>')">
-                            <small class="text-muted fw-bold d-block text-truncate" title="<?php echo htmlspecialchars($nombreEstCard); ?>">
+                            <small class="text-secondary fw-bold d-block text-truncate mt-1" title="<?php echo htmlspecialchars($nombreEstCard); ?>">
                                 <?php echo htmlspecialchars($nombreEstCard); ?>
                             </small>
-                            <h2 class="fw-bold mb-0 text-montosa mt-1"><?php echo $row['total']; ?></h2>
+                            <h2 class="fw-bolder mb-0 numero-gradiente mt-1"><?php echo $row['total']; ?></h2>
                         </div>
                     </div>
                 <?php endwhile; ?>
             <?php endif; ?>
         </div>
 
-        <div class="card shadow-sm border-0 rounded-3 mb-5">
-            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom">
+        <div class="card card-panel-vivo bg-white mb-5">
+            <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom">
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <h5 class="m-0 fw-bold text-dark"><i class="bi bi-journal-check text-montosa me-2"></i> Control de Equipos en Taller</h5>
+                    <h5 class="m-0 fw-bolder text-dark"><i class="bi bi-journal-check text-montosa me-2"></i> Control de Equipos en Taller</h5>
                     
                     <!-- Píldora Bootstrap de Filtro de Estatus Activo -->
                     <div id="indicadorFiltroEstatus" class="d-none align-items-center gap-2">
-                        <span class="badge rounded-pill bg-danger fs-6 px-3 py-2 d-inline-flex align-items-center gap-2">
+                        <span class="badge rounded-pill fs-6 px-3 py-2 d-inline-flex align-items-center gap-2" style="background: linear-gradient(90deg, #C8102E 0%, #FF6B00 100%);">
                             <i class="bi bi-funnel-fill"></i>
                             <span id="textoFiltroEstatus"></span>
                             <button type="button" class="btn-close btn-close-white" style="font-size: 0.65rem;" onclick="limpiarFiltroEstatus()" title="Quitar filtro"></button>
                         </span>
-                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill fw-semibold" onclick="limpiarFiltroEstatus()">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill fw-semibold px-3" onclick="limpiarFiltroEstatus()">
                             Ver todos
                         </button>
                     </div>
                 </div>
 
-                <div style="min-width: 280px;">
-                    <input type="text" id="buscador" class="form-control form-control-sm border-2" placeholder="🔍 Buscar serie, ubicación, técnico o estatus...">
+                <div style="min-width: 290px;">
+                    <input type="text" id="buscador" class="form-control form-control-sm" placeholder="🔍 Buscar serie, ubicación, técnico o estatus...">
                 </div>
             </div>
             <div class="card-body p-0">
@@ -280,7 +349,7 @@ function badgeEstatus($id, $nombre) {
                     <table class="table table-hover align-middle mb-0" id="tablaEquipos">
                         <thead class="table-header-montosa">
                             <tr>
-                                <th class="ps-3">FECHA</th>
+                                <th class="ps-4">FECHA</th>
                                 <th>UBICACIÓN</th>
                                 <th>COMPAÑÍA</th>
                                 <th>MODELO</th>
@@ -290,7 +359,7 @@ function badgeEstatus($id, $nombre) {
                                 <th class="text-center">REV.</th>
                                 <th>OBSERVACIONES</th>
                                 <th>ACTUALIZACIÓN</th>
-                                <th class="text-center">ACCIONES / FOTOS</th>
+                                <th class="text-center pe-3">ACCIONES / FOTOS</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -307,13 +376,13 @@ function badgeEstatus($id, $nombre) {
                                     $modeloUpper = strtoupper($e['modelo'] ?? '');
                                 ?>
                                     <tr data-estatus="<?php echo (int)$e['id_estatus']; ?>">
-                                        <td class="ps-3"><small class="fw-semibold"><?php echo !empty($e['fecha_equipos']) ? date('d/m/Y', strtotime($e['fecha_equipos'])) : '-'; ?></small></td>
+                                        <td class="ps-4"><small class="fw-semibold"><?php echo !empty($e['fecha_equipos']) ? date('d/m/Y', strtotime($e['fecha_equipos'])) : '-'; ?></small></td>
                                         <td>
-                                            <span class="badge bg-dark text-white">
-                                                <i class="bi bi-geo-alt-fill text-danger me-1"></i><?php echo htmlspecialchars($e['ubicacion'] ?? 'Orizaba'); ?>
+                                            <span class="badge rounded-pill bg-dark text-white px-2 py-1">
+                                                <i class="bi bi-geo-alt-fill text-warning me-1"></i><?php echo htmlspecialchars($e['ubicacion'] ?? 'Orizaba'); ?>
                                             </span>
                                         </td>
-                                        <td><span class="badge bg-light text-dark border text-uppercase"><?php echo htmlspecialchars($e['compania'] ?? 'N/A'); ?></span></td>
+                                        <td><span class="badge rounded-pill text-dark border text-uppercase px-2 py-1" style="background-color: #FFF7F2;"><?php echo htmlspecialchars($e['compania'] ?? 'N/A'); ?></span></td>
                                         <td class="fw-semibold text-uppercase"><?php echo htmlspecialchars($modeloUpper); ?></td>
                                         <td class="fw-bold text-montosa"><?php echo htmlspecialchars($e['numero_serie']); ?></td>
                                         <td><?php echo badgeEstatus($e['id_estatus'], $e['nombre_estatus']); ?></td>
@@ -331,9 +400,9 @@ function badgeEstatus($id, $nombre) {
                                         </td>
                                         <td><small class="text-muted"><?php echo htmlspecialchars($e['observaciones_tecnicas'] ?: 'Sin observaciones'); ?></small></td>
                                         <td><small class="text-muted"><?php echo date('d/m/Y h:i A', strtotime($e['fecha_ultima_modificacion'])); ?></small></td>
-                                        <td class="text-center">
+                                        <td class="text-center pe-3">
                                             <button type="button"
-                                                class="btn btn-sm <?php echo $cantFotos > 0 ? 'btn-montosa-danger' : 'btn-outline-dark'; ?> px-3"
+                                                class="btn btn-sm <?php echo $cantFotos > 0 ? 'btn-montosa-vivo' : 'btn-outline-dark rounded-pill fw-semibold'; ?> px-3"
                                                 onclick="verDetalleEquipo(this)"
                                                 data-id="<?php echo $idEq; ?>"
                                                 data-serie="<?php echo htmlspecialchars($e['numero_serie']); ?>"
@@ -369,46 +438,48 @@ function badgeEstatus($id, $nombre) {
             </div>
         </div>
 
-        <div class="card shadow-sm border-0 rounded-3 mb-5">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom border-danger border-2">
-                <h5 class="m-0 fw-bold text-dark">
+        <div class="card card-panel-vivo bg-white mb-5">
+            <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center border-bottom">
+                <h5 class="m-0 fw-bolder text-dark">
                     <i class="bi bi-journal-bookmark-fill text-montosa me-2"></i> Bitácora Digital (Entradas y Salidas del Taller)
                 </h5>
-                <span class="badge bg-dark">Historial de Movimientos</span>
+                <span class="badge rounded-pill px-3 py-2 text-white" style="background: linear-gradient(90deg, #C8102E 0%, #FF6B00 100%);">
+                    Historial de Movimientos
+                </span>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
-                        <thead class="table-dark">
+                        <thead class="table-header-montosa">
                             <tr>
-                                <th class="ps-3">MOVIMIENTO</th>
+                                <th class="ps-4">MOVIMIENTO</th>
                                 <th>FECHA / HORA</th>
                                 <th>N° SERIE</th>
                                 <th>MODELO</th>
                                 <th>CLIENTE ID</th>
                                 <th>ORIGEN / DESTINO</th>
                                 <th>RESPONSABLE TRASLADO</th>
-                                <th>OBSERVACIONES</th>
+                                <th class="pe-3">OBSERVACIONES</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if($resBitacora && $resBitacora->num_rows > 0): ?>
                                 <?php while($b = $resBitacora->fetch_assoc()): ?>
                                     <tr>
-                                        <td class="ps-3">
+                                        <td class="ps-4">
                                             <?php if(strtoupper($b['tipo_movimiento']) == 'ENTRADA'): ?>
-                                                <span class="badge bg-success px-2 py-1"><i class="bi bi-box-arrow-in-down me-1"></i> ENTRADA</span>
+                                                <span class="badge rounded-pill bg-success px-3 py-1"><i class="bi bi-box-arrow-in-down me-1"></i> ENTRADA</span>
                                             <?php else: ?>
-                                                <span class="badge bg-danger px-2 py-1"><i class="bi bi-box-arrow-up-right me-1"></i> SALIDA</span>
+                                                <span class="badge rounded-pill bg-danger px-3 py-1"><i class="bi bi-box-arrow-up-right me-1"></i> SALIDA</span>
                                             <?php endif; ?>
                                         </td>
                                         <td><small class="fw-bold"><?php echo date('d/m/Y h:i A', strtotime($b['fecha_movimiento'])); ?></small></td>
                                         <td class="fw-bold text-montosa"><?php echo htmlspecialchars($b['numero_serie']); ?></td>
                                         <td><small class="fw-semibold text-uppercase"><?php echo htmlspecialchars(strtoupper($b['modelo'] ?? '')); ?></small></td>
-                                        <td><span class="badge bg-light text-dark border"><?php echo htmlspecialchars($b['cliente_id']); ?></span></td>
+                                        <td><span class="badge rounded-pill bg-light text-dark border px-2"><?php echo htmlspecialchars($b['cliente_id']); ?></span></td>
                                         <td><small><?php echo htmlspecialchars($b['origen_destino']); ?></small></td>
                                         <td><small class="text-muted"><i class="bi bi-truck me-1"></i><?php echo htmlspecialchars($b['responsable_traslado']); ?></small></td>
-                                        <td><small class="text-muted text-truncate d-block" style="max-width: 200px;"><?php echo htmlspecialchars($b['observaciones']); ?></small></td>
+                                        <td class="pe-3"><small class="text-muted text-truncate d-block" style="max-width: 200px;"><?php echo htmlspecialchars($b['observaciones']); ?></small></td>
                                     </tr>
                                 <?php endwhile; ?>
                             <?php else: ?>
@@ -429,17 +500,17 @@ function badgeEstatus($id, $nombre) {
     <!-- Modal para editar todos los datos del equipo y visualizar galería fotográfica -->
     <div class="modal fade" id="modalDetalleEquipo" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header text-white" style="background-color: var(--montosa-rojo);">
+            <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+                <div class="modal-header modal-header-vivo border-0 px-4 py-3">
                     <h5 class="modal-title fw-bold">
                         <i class="bi bi-snow2 me-2"></i>Control y Detalle de Equipo: <span id="modalSerie"></span>
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body p-4">
                     <!-- Formulario Administrativo Completo -->
-                    <form method="POST" action="dashboard.php" class="bg-light p-3 rounded border border-danger-subtle mb-4">
-                        <h6 class="fw-bold text-danger mb-3">
+                    <form method="POST" action="dashboard.php" class="p-4 rounded-4 border mb-4" style="background: linear-gradient(160deg, #FFF7F5 0%, #FFF9F2 100%); border-color: rgba(200, 16, 46, 0.18) !important;">
+                        <h6 class="fw-bold titulo-gradiente mb-3">
                             <i class="bi bi-shield-lock-fill me-1"></i> ACTUALIZACIÓN ADMINISTRATIVA DEL EQUIPO
                         </h6>
                         <input type="hidden" name="accion" value="actualizar_equipo">
@@ -448,8 +519,8 @@ function badgeEstatus($id, $nombre) {
                         <!-- Fila 1: Ubicación, Compañía, Modelo, Fecha Inspección -->
                         <div class="row g-3 mb-3">
                             <div class="col-md-3">
-                                <label class="form-label fw-bold small">UBICACIÓN</label>
-                                <select name="ubicacion" id="editUbicacion" class="form-select fw-semibold" required>
+                                <label class="form-label fw-bold small text-secondary">UBICACIÓN</label>
+                                <select name="ubicacion" id="editUbicacion" class="form-select rounded-3 fw-semibold" required>
                                     <option value="Córdoba">Córdoba</option>
                                     <option value="Orizaba">Orizaba</option>
                                     <option value="Mega">Mega</option>
@@ -457,8 +528,8 @@ function badgeEstatus($id, $nombre) {
                             </div>
 
                             <div class="col-md-3">
-                                <label class="form-label fw-bold small">COMPAÑÍA</label>
-                                <select name="compania" id="editCompania" class="form-select fw-semibold text-uppercase" required>
+                                <label class="form-label fw-bold small text-secondary">COMPAÑÍA</label>
+                                <select name="compania" id="editCompania" class="form-select rounded-3 fw-semibold text-uppercase" required>
                                     <option value="CERVEZA">CERVEZA</option>
                                     <option value="BONAFONT">BONAFONT</option>
                                     <option value="PEÑAFIEL">PEÑAFIEL</option>
@@ -468,31 +539,31 @@ function badgeEstatus($id, $nombre) {
                             </div>
 
                             <div class="col-md-3">
-                                <label class="form-label fw-bold small">MODELO</label>
-                                <input type="text" name="modelo" id="editModelo" class="form-control fw-semibold text-uppercase" placeholder="Ej: CCV320, CBH-60" required>
+                                <label class="form-label fw-bold small text-secondary">MODELO</label>
+                                <input type="text" name="modelo" id="editModelo" class="form-control rounded-3 fw-semibold text-uppercase" placeholder="Ej: CCV320, CBH-60" required>
                             </div>
 
                             <div class="col-md-3">
-                                <label class="form-label fw-bold small">FECHA INSPECCIÓN</label>
-                                <input type="date" name="fecha_equipos" id="editFechaEquipos" class="form-control fw-semibold" required>
+                                <label class="form-label fw-bold small text-secondary">FECHA INSPECCIÓN</label>
+                                <input type="date" name="fecha_equipos" id="editFechaEquipos" class="form-control rounded-3 fw-semibold" required>
                             </div>
                         </div>
 
                         <!-- Fila 2: Número de Serie, Registrado Por, Estatus, Revisado -->
                         <div class="row g-3 align-items-end mb-3">
                             <div class="col-md-3">
-                                <label class="form-label fw-bold small">NÚMERO DE SERIE</label>
-                                <input type="text" name="numero_serie" id="editNumeroSerie" class="form-control fw-bold text-uppercase" required>
+                                <label class="form-label fw-bold small text-secondary">NÚMERO DE SERIE</label>
+                                <input type="text" name="numero_serie" id="editNumeroSerie" class="form-control rounded-3 fw-bold text-uppercase" required>
                             </div>
 
                             <div class="col-md-3">
-                                <label class="form-label fw-bold small">REGISTRADO POR</label>
-                                <input type="text" name="registrado_por" id="editRegistradoPor" class="form-control fw-semibold" placeholder="Nombre del técnico / responsable" required>
+                                <label class="form-label fw-bold small text-secondary">REGISTRADO POR</label>
+                                <input type="text" name="registrado_por" id="editRegistradoPor" class="form-control rounded-3 fw-semibold" placeholder="Nombre del técnico / responsable" required>
                             </div>
 
                             <div class="col-md-3">
-                                <label class="form-label fw-bold small">ESTATUS DEL ENFRIADOR</label>
-                                <select name="id_estatus" id="editIdEstatus" class="form-select fw-semibold" required>
+                                <label class="form-label fw-bold small text-secondary">ESTATUS DEL ENFRIADOR</label>
+                                <select name="id_estatus" id="editIdEstatus" class="form-select rounded-3 fw-semibold" required>
                                     <option value="1">REPARACIÓN EN PROCESO</option>
                                     <option value="2">HABILITADO</option>
                                     <option value="3">GARANTÍA</option>
@@ -507,7 +578,7 @@ function badgeEstatus($id, $nombre) {
                             </div>
 
                             <div class="col-md-3">
-                                <div class="form-check form-switch p-2 bg-white rounded border">
+                                <div class="form-check form-switch p-2 bg-white rounded-3 border">
                                     <input class="form-check-input ms-0 me-2" type="checkbox" name="revisado" id="editRevisado" value="1">
                                     <label class="form-check-label fw-bold small" for="editRevisado">
                                         MARCAR REVISADO
@@ -519,12 +590,12 @@ function badgeEstatus($id, $nombre) {
                         <!-- Fila 3: Observaciones y Botón Guardar -->
                         <div class="row g-3 align-items-end">
                             <div class="col-md-10">
-                                <label class="form-label fw-bold small">OBSERVACIONES TÉCNICAS / ADMINISTRATIVAS</label>
-                                <textarea name="observaciones_tecnicas" id="editObs" class="form-control" rows="2" placeholder="Escribe observaciones o motivo del cambio (ej. cliente al que se presta)..."></textarea>
+                                <label class="form-label fw-bold small text-secondary">OBSERVACIONES TÉCNICAS / ADMINISTRATIVAS</label>
+                                <textarea name="observaciones_tecnicas" id="editObs" class="form-control rounded-3" rows="2" placeholder="Escribe observaciones o motivo del cambio (ej. cliente al que se presta)..."></textarea>
                             </div>
 
                             <div class="col-md-2">
-                                <button type="submit" class="btn btn-montosa-danger w-100 fw-bold py-2">
+                                <button type="submit" class="btn btn-montosa-vivo w-100 py-2 shadow-sm">
                                     <i class="bi bi-save-fill me-1"></i> Guardar
                                 </button>
                             </div>
@@ -532,16 +603,16 @@ function badgeEstatus($id, $nombre) {
                     </form>
 
                     <div class="border-top pt-3">
-                        <small class="text-muted d-block fw-bold mb-2 text-center" id="tituloGaleriaModal">EVIDENCIA FOTOGRÁFICA</small>
+                        <small class="text-secondary d-block fw-bold mb-3 text-center" id="tituloGaleriaModal">EVIDENCIA FOTOGRÁFICA</small>
                         <div id="modalGaleriaGrid" class="galeria-modal-grid d-none"></div>
-                        <div id="modalSinFoto" class="py-4 text-center text-muted bg-light rounded border d-none">
-                            <i class="bi bi-camera-video-off fs-2 d-block mb-1"></i>
+                        <div id="modalSinFoto" class="py-4 text-center text-muted rounded-4 border d-none" style="background-color: #FFF9F5;">
+                            <i class="bi bi-camera-video-off fs-2 d-block mb-1 text-danger opacity-75"></i>
                             Este equipo aún no tiene fotografías adjuntas.
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Cerrar</button>
                 </div>
             </div>
         </div>

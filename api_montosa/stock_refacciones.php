@@ -212,32 +212,101 @@ $resMovs = $conn->query($sqlMovs);
         :root {
             --montosa-rojo: #C8102E;
             --montosa-rojo-oscuro: #9B0920;
-            --montosa-gris-fondo: #F8F9FA;
+            --montosa-naranja: #FF6B00;
         }
         body {
-            background-color: var(--montosa-gris-fondo);
+            background: linear-gradient(160deg, #FFF5F5 0%, #FFF7EE 45%, #F8F9FA 100%);
+            min-height: 100vh;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
         .navbar-montosa {
-            background-color: var(--montosa-rojo);
-            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+            background: linear-gradient(90deg, #9B0920 0%, #C8102E 52%, #FF6B00 100%);
+            box-shadow: 0 4px 18px rgba(200, 16, 46, 0.25);
+        }
+        .titulo-gradiente {
+            background: linear-gradient(90deg, #9B0920 0%, #C8102E 50%, #FF6B00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
         }
         .card-counter {
-            border-radius: 8px;
-            border: none;
-            border-top: 4px solid var(--montosa-rojo);
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border-radius: 18px;
+            border: 2px solid rgba(200, 16, 46, 0.10);
+            box-shadow: 0 8px 20px rgba(200, 16, 46, 0.06);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            position: relative;
+            overflow: hidden;
         }
-        .btn-montosa-danger {
-            background-color: var(--montosa-rojo);
-            color: white;
-            border: none;
+        .card-counter::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #C8102E 0%, #FF6B00 100%);
         }
-        .btn-montosa-danger:hover {
-            background-color: var(--montosa-rojo-oscuro);
+        .card-counter:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 26px rgba(255, 107, 0, 0.16);
+        }
+        .card-panel-vivo {
+            border-radius: 20px;
+            border: 1px solid rgba(200, 16, 46, 0.10);
+            box-shadow: 0 12px 30px rgba(200, 16, 46, 0.07);
+            overflow: hidden;
+        }
+        .btn-montosa-vivo {
+            background: linear-gradient(90deg, #C8102E 0%, #FF6B00 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 50px;
+            font-weight: 700;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .btn-montosa-vivo:hover {
+            background: linear-gradient(90deg, #A80B24 0%, #E85D00 100%);
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(200, 16, 46, 0.3);
+        }
+        .btn-nav-pill {
+            border-radius: 50px;
+            font-weight: 700;
+            transition: transform 0.2s ease;
+        }
+        .btn-nav-pill:hover {
+            transform: translateY(-1px);
+        }
+        .table-header-montosa {
+            background: linear-gradient(90deg, #212529 0%, #343A40 100%);
             color: white;
+        }
+        .table-header-montosa th {
+            border: none;
+            font-size: 0.8rem;
+            letter-spacing: 0.4px;
+            padding-top: 13px;
+            padding-bottom: 13px;
+        }
+        .table-hover tbody tr:hover {
+            background-color: rgba(255, 107, 0, 0.04);
         }
         .text-montosa { color: var(--montosa-rojo); }
+        .input-pill-vivo {
+            border-radius: 50px;
+            padding-left: 16px;
+            padding-right: 16px;
+            border: 2px solid rgba(200, 16, 46, 0.2);
+        }
+        .input-pill-vivo:focus {
+            border-color: var(--montosa-naranja);
+            box-shadow: 0 0 0 0.2rem rgba(255, 107, 0, 0.18);
+        }
+        .modal-header-vivo {
+            background: linear-gradient(90deg, #9B0920 0%, #C8102E 52%, #FF6B00 100%);
+            color: white;
+        }
         .autocomplete-list {
             position: absolute;
             top: 100%;
@@ -249,8 +318,8 @@ $resMovs = $conn->query($sqlMovs);
             background: #fff;
             border: 1px solid #ced4da;
             border-top: none;
-            border-radius: 0 0 8px 8px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            border-radius: 0 0 14px 14px;
+            box-shadow: 0 10px 24px rgba(200, 16, 46, 0.16);
         }
         .autocomplete-item {
             padding: 9px 12px;
@@ -258,7 +327,7 @@ $resMovs = $conn->query($sqlMovs);
             border-bottom: 1px solid #f1f3f5;
         }
         .autocomplete-item:hover {
-            background-color: #fff5f5;
+            background-color: #FFF5F2;
         }
     </style>
 </head>
@@ -266,8 +335,8 @@ $resMovs = $conn->query($sqlMovs);
 
     <nav class="navbar navbar-expand-lg navbar-dark navbar-montosa mb-4 px-4 py-2">
         <div class="container-fluid">
-            <a class="navbar-brand d-flex align-items-center bg-white px-3 py-1 rounded-3 shadow-sm" href="menu.php">
-                <img src="img/logo_montosa.png" alt="Montosa Logo" height="38" class="me-2" onerror="this.style.display='none'">
+            <a class="navbar-brand d-flex align-items-center bg-white px-3 py-1 rounded-pill shadow-sm" href="menu.php">
+                <img src="img/logo_montosa.png" alt="Montosa Logo" height="36" class="me-2" onerror="this.style.display='none'">
                 <span class="text-dark fw-bold border-start border-2 border-danger ps-2 ms-1" style="font-size: 0.85rem;">
                     ALMACÉN DE REFACCIONES
                 </span>
@@ -276,13 +345,13 @@ $resMovs = $conn->query($sqlMovs);
                 <span class="text-white me-2 d-none d-lg-inline fw-semibold">
                     <i class="bi bi-person-badge-fill me-1"></i> <?php echo htmlspecialchars($nombreUsuario); ?>
                 </span>
-                <a href="menu.php" class="btn btn-outline-light btn-sm fw-bold px-3">
+                <a href="menu.php" class="btn btn-outline-light btn-sm btn-nav-pill px-3">
                     <i class="bi bi-grid-fill me-1"></i> Menú
                 </a>
-                <a href="dashboard.php" class="btn btn-light btn-sm fw-bold text-danger px-3">
+                <a href="dashboard.php" class="btn btn-light btn-sm btn-nav-pill text-danger px-3 shadow-sm">
                     <i class="bi bi-snow2 me-1"></i> Ir a Taller
                 </a>
-                <a href="logout.php" class="btn btn-outline-light btn-sm fw-bold px-3" title="Cerrar Sesión">
+                <a href="logout.php" class="btn btn-outline-light btn-sm btn-nav-pill px-3" title="Cerrar Sesión">
                     <i class="bi bi-box-arrow-right"></i> Salir
                 </a>
             </div>
@@ -294,27 +363,27 @@ $resMovs = $conn->query($sqlMovs);
         <!-- Alertas de estado -->
         <?php if (isset($_GET['msg'])): ?>
             <?php if ($_GET['msg'] === 'alta_ok'): ?>
-                <div class="alert alert-success alert-dismissible fade show shadow-sm">
+                <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm">
                     <i class="bi bi-check-circle-fill me-2"></i> <strong>¡Refacción agregada!</strong> El código de pieza ya está disponible en almacén y en la App de los técnicos.
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             <?php elseif ($_GET['msg'] === 'stock_ok'): ?>
-                <div class="alert alert-success alert-dismissible fade show shadow-sm">
+                <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm">
                     <i class="bi bi-check-circle-fill me-2"></i> <strong>¡Catálogo actualizado!</strong> Las existencias y el precio se guardaron correctamente.
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             <?php elseif ($_GET['msg'] === 'vale_ok'): ?>
-                <div class="alert alert-success alert-dismissible fade show shadow-sm">
+                <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm">
                     <i class="bi bi-check-circle-fill me-2"></i> <strong>¡Vale registrado!</strong> Se descontaron todas las refacciones del stock de almacén.
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             <?php elseif ($_GET['msg'] === 'duplicado'): ?>
-                <div class="alert alert-danger alert-dismissible fade show shadow-sm">
+                <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm">
                     <i class="bi bi-exclamation-triangle-fill me-2"></i> Ese código/número de serie de refacción ya existe en el catálogo. Usa el botón <strong>Sumar / Editar</strong> en la tabla.
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             <?php elseif ($_GET['msg'] === 'sin_stock'): ?>
-                <div class="alert alert-danger alert-dismissible fade show shadow-sm">
+                <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm">
                     <i class="bi bi-exclamation-triangle-fill me-2"></i> No hay suficientes piezas disponibles en almacén para cubrir alguna de las partidas del vale.
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
@@ -323,12 +392,12 @@ $resMovs = $conn->query($sqlMovs);
 
         <!-- Tarjetas de Resumen -->
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-            <h5 class="m-0 text-secondary fw-bold"><i class="bi bi-box-seam-fill me-1"></i> RESUMEN DE ALMACÉN Y REFACCIONES</h5>
-            <div class="d-flex gap-2">
-                <button class="btn btn-dark fw-bold btn-sm px-3" data-bs-toggle="modal" data-bs-target="#modalValeWeb">
+            <h5 class="m-0 titulo-gradiente"><i class="bi bi-box-seam-fill me-1"></i> RESUMEN DE ALMACÉN Y REFACCIONES</h5>
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-dark btn-nav-pill btn-sm px-3 py-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalValeWeb">
                     <i class="bi bi-receipt-cutoff me-1 text-warning"></i> Registrar Vale Manual
                 </button>
-                <button class="btn btn-montosa-danger fw-bold btn-sm px-3" data-bs-toggle="modal" data-bs-target="#modalNuevaPieza">
+                <button class="btn btn-montosa-vivo btn-sm px-3 py-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalNuevaPieza">
                     <i class="bi bi-plus-circle-fill me-1"></i> Nueva Refacción
                 </button>
             </div>
@@ -337,66 +406,68 @@ $resMovs = $conn->query($sqlMovs);
         <div class="row mb-4">
             <div class="col-md-3 col-6 mb-3">
                 <div class="card card-counter bg-white p-3 text-center h-100">
-                    <small class="text-muted fw-bold">CATÁLOGO TOTAL</small>
-                    <h2 class="fw-bold mb-0 text-dark mt-1"><?php echo number_format($totalCodigos); ?></h2>
+                    <small class="text-secondary fw-bold mt-1">CATÁLOGO TOTAL</small>
+                    <h2 class="fw-bolder mb-0 text-dark mt-1"><?php echo number_format($totalCodigos); ?></h2>
                 </div>
             </div>
             <div class="col-md-3 col-6 mb-3">
                 <div class="card card-counter bg-white p-3 text-center h-100">
-                    <small class="text-muted fw-bold">CÓDIGOS CON EXISTENCIA</small>
-                    <h2 class="fw-bold mb-0 text-primary mt-1"><?php echo number_format($codigosConStock); ?></h2>
+                    <small class="text-secondary fw-bold mt-1">CÓDIGOS CON EXISTENCIA</small>
+                    <h2 class="fw-bolder mb-0 text-primary mt-1"><?php echo number_format($codigosConStock); ?></h2>
                 </div>
             </div>
             <div class="col-md-3 col-6 mb-3">
                 <div class="card card-counter bg-white p-3 text-center h-100">
-                    <small class="text-muted fw-bold">UNIDADES EN ALMACÉN</small>
-                    <h2 class="fw-bold mb-0 text-success mt-1"><?php echo number_format($totalPiezasDisp); ?></h2>
+                    <small class="text-secondary fw-bold mt-1">UNIDADES EN ALMACÉN</small>
+                    <h2 class="fw-bolder mb-0 text-success mt-1"><?php echo number_format($totalPiezasDisp); ?></h2>
                 </div>
             </div>
             <div class="col-md-3 col-6 mb-3">
                 <div class="card card-counter bg-white p-3 text-center h-100">
-                    <small class="text-muted fw-bold">PIEZAS SACADAS HOY (VALES)</small>
-                    <h2 class="fw-bold mb-0 text-montosa mt-1"><?php echo number_format($valesHoy); ?></h2>
+                    <small class="text-secondary fw-bold mt-1">PIEZAS SACADAS HOY (VALES)</small>
+                    <h2 class="fw-bolder mb-0 text-montosa mt-1"><?php echo number_format($valesHoy); ?></h2>
                 </div>
             </div>
         </div>
 
         <!-- Tabla 1: Stock Disponible Actual -->
-        <div class="card shadow-sm border-0 rounded-3 mb-5">
-            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom">
+        <div class="card card-panel-vivo bg-white mb-5">
+            <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom">
                 <div class="d-flex align-items-center gap-2">
-                    <h5 class="m-0 fw-bold text-dark"><i class="bi bi-boxes text-montosa me-2"></i> Catálogo y Existencias</h5>
-                    <span class="badge bg-secondary" id="contadorFilasStock"><?php echo count($listaCatalogo); ?></span>
+                    <h5 class="m-0 fw-bolder text-dark"><i class="bi bi-boxes text-montosa me-2"></i> Catálogo y Existencias</h5>
+                    <span class="badge rounded-pill px-3 py-1 text-white" id="contadorFilasStock" style="background: linear-gradient(90deg, #C8102E 0%, #FF6B00 100%);">
+                        <?php echo count($listaCatalogo); ?>
+                    </span>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <div class="form-check form-switch me-2">
                         <input class="form-check-input" type="checkbox" id="filtroSoloStock">
                         <label class="form-check-label small fw-bold text-dark" for="filtroSoloStock">Solo con existencias (&gt;0)</label>
                     </div>
-                    <select id="filtroFamilia" class="form-select form-select-sm border-2" style="max-width: 210px;">
+                    <select id="filtroFamilia" class="form-select form-select-sm input-pill-vivo" style="max-width: 220px;">
                         <option value="">Todas las Familias</option>
                         <?php foreach ($familiasUnicas as $fam): ?>
                             <option value="<?php echo htmlspecialchars($fam); ?>"><?php echo htmlspecialchars($fam); ?></option>
                         <?php endforeach; ?>
                     </select>
                     <div style="min-width: 260px;">
-                        <input type="text" id="buscadorStock" class="form-control form-control-sm border-2" placeholder="🔍 Buscar código o descripción...">
+                        <input type="text" id="buscadorStock" class="form-control form-control-sm input-pill-vivo" placeholder="🔍 Buscar código o descripción...">
                     </div>
                 </div>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive" style="max-height: 620px; overflow-y: auto;">
                     <table class="table table-hover align-middle mb-0" id="tablaStock">
-                        <thead class="table-dark sticky-top">
+                        <thead class="table-header-montosa sticky-top">
                             <tr>
-                                <th class="ps-3">CÓDIGO</th>
+                                <th class="ps-4">CÓDIGO</th>
                                 <th>FAMILIA</th>
                                 <th>DESCRIPCIÓN DE REFACCIÓN</th>
                                 <th class="text-end">COSTO / PRECIO</th>
                                 <th class="text-center">DISPONIBLES</th>
                                 <th class="text-center">UNIDAD</th>
                                 <th class="text-center">ESTADO</th>
-                                <th class="text-center">ACCIONES</th>
+                                <th class="text-center pe-3">ACCIONES</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -410,8 +481,8 @@ $resMovs = $conn->query($sqlMovs);
                                     $unidadItem = !empty(trim($p['unidad_medida'] ?? '')) ? trim($p['unidad_medida']) : 'Piezas';
                                 ?>
                                     <tr data-familia="<?php echo htmlspecialchars($familiaItem); ?>" data-stock="<?php echo $disp; ?>">
-                                        <td class="ps-3 fw-bold text-montosa"><?php echo htmlspecialchars($p['codigo_pieza']); ?></td>
-                                        <td><span class="badge bg-light text-dark border"><?php echo htmlspecialchars($familiaItem); ?></span></td>
+                                        <td class="ps-4 fw-bold text-montosa"><?php echo htmlspecialchars($p['codigo_pieza']); ?></td>
+                                        <td><span class="badge rounded-pill text-dark border px-2 py-1" style="background-color: #FFF7F2;"><?php echo htmlspecialchars($familiaItem); ?></span></td>
                                         <td class="fw-semibold"><?php echo htmlspecialchars($p['nombre_pieza']); ?></td>
                                         <td class="text-end fw-bold text-dark">$<?php echo number_format($precio, 2); ?></td>
                                         <td class="text-center">
@@ -422,15 +493,15 @@ $resMovs = $conn->query($sqlMovs);
                                         <td class="text-center text-muted small fw-semibold"><?php echo htmlspecialchars($unidadItem); ?></td>
                                         <td class="text-center">
                                             <?php if ($disp == 0): ?>
-                                                <span class="badge bg-secondary bg-opacity-25 text-dark">SIN STOCK</span>
+                                                <span class="badge rounded-pill bg-secondary bg-opacity-25 text-dark px-2 py-1">SIN STOCK</span>
                                             <?php elseif ($esBajo): ?>
-                                                <span class="badge bg-warning text-dark">STOCK BAJO</span>
+                                                <span class="badge rounded-pill bg-warning text-dark px-2 py-1">STOCK BAJO</span>
                                             <?php else: ?>
-                                                <span class="badge bg-success bg-opacity-10 text-success border border-success">DISPONIBLE</span>
+                                                <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success px-2 py-1">DISPONIBLE</span>
                                             <?php endif; ?>
                                         </td>
-                                        <td class="text-center">
-                                            <button type="button" class="btn btn-sm btn-outline-dark fw-bold px-3"
+                                        <td class="text-center pe-3">
+                                            <button type="button" class="btn btn-sm btn-outline-dark rounded-pill fw-bold px-3"
                                                 onclick="abrirModalEditarStock(this)"
                                                 data-id="<?php echo (int)$p['id_refaccion']; ?>"
                                                 data-codigo="<?php echo htmlspecialchars($p['codigo_pieza']); ?>"
@@ -460,21 +531,21 @@ $resMovs = $conn->query($sqlMovs);
         </div>
 
         <!-- Tabla 2: Historial de Vales y Movimientos -->
-        <div class="card shadow-sm border-0 rounded-3 mb-5">
-            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom border-danger border-2">
-                <h5 class="m-0 fw-bold text-dark">
+        <div class="card card-panel-vivo bg-white mb-5">
+            <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom">
+                <h5 class="m-0 fw-bolder text-dark">
                     <i class="bi bi-receipt text-montosa me-2"></i> Historial de Vales (Piezas Tomadas y Reabastecimientos)
                 </h5>
-                <div style="min-width: 280px;">
-                    <input type="text" id="buscadorVales" class="form-control form-control-sm border-2" placeholder="🔍 Filtrar por folio, técnico, código o serie...">
+                <div style="min-width: 290px;">
+                    <input type="text" id="buscadorVales" class="form-control form-control-sm input-pill-vivo" placeholder="🔍 Filtrar por folio, técnico, código o serie...">
                 </div>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0" id="tablaVales">
-                        <thead class="table-dark">
+                        <thead class="table-header-montosa">
                             <tr>
-                                <th class="ps-3">TIPO</th>
+                                <th class="ps-4">TIPO</th>
                                 <th>FECHA / HORA</th>
                                 <th>FOLIO VALE</th>
                                 <th>CÓDIGO PIEZA</th>
@@ -482,24 +553,24 @@ $resMovs = $conn->query($sqlMovs);
                                 <th class="text-center">CANTIDAD</th>
                                 <th>SOLICITANTE</th>
                                 <th>PUESTO</th>
-                                <th>SERIE ENFRIADOR / NOTA</th>
+                                <th class="pe-3">SERIE ENFRIADOR / NOTA</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if ($resMovs && $resMovs->num_rows > 0): ?>
                                 <?php while ($m = $resMovs->fetch_assoc()): ?>
                                     <tr>
-                                        <td class="ps-3">
+                                        <td class="ps-4">
                                             <?php if ($m['tipo_movimiento'] === 'SALIDA_VALE'): ?>
-                                                <span class="badge bg-danger"><i class="bi bi-box-arrow-up-right me-1"></i> VALE SALIDA</span>
+                                                <span class="badge rounded-pill bg-danger px-3 py-1"><i class="bi bi-box-arrow-up-right me-1"></i> VALE SALIDA</span>
                                             <?php elseif ($m['tipo_movimiento'] === 'ENTRADA_STOCK'): ?>
-                                                <span class="badge bg-success"><i class="bi bi-box-arrow-in-down me-1"></i> INGRESO</span>
+                                                <span class="badge rounded-pill bg-success px-3 py-1"><i class="bi bi-box-arrow-in-down me-1"></i> INGRESO</span>
                                             <?php else: ?>
-                                                <span class="badge bg-secondary"><i class="bi bi-sliders me-1"></i> AJUSTE</span>
+                                                <span class="badge rounded-pill bg-secondary px-3 py-1"><i class="bi bi-sliders me-1"></i> AJUSTE</span>
                                             <?php endif; ?>
                                         </td>
                                         <td><small class="fw-semibold"><?php echo date('d/m/Y h:i A', strtotime($m['fecha_movimiento'])); ?></small></td>
-                                        <td><span class="badge bg-light text-dark border fw-bold"><?php echo htmlspecialchars($m['folio_vale'] ?: 'S/F'); ?></span></td>
+                                        <td><span class="badge rounded-pill bg-light text-dark border fw-bold px-2"><?php echo htmlspecialchars($m['folio_vale'] ?: 'S/F'); ?></span></td>
                                         <td class="fw-bold text-montosa"><?php echo htmlspecialchars($m['codigo_pieza']); ?></td>
                                         <td class="fw-semibold"><?php echo htmlspecialchars($m['nombre_pieza']); ?></td>
                                         <td class="text-center">
@@ -509,8 +580,8 @@ $resMovs = $conn->query($sqlMovs);
                                             <small class="text-muted d-block" style="font-size: 0.7rem;"><?php echo htmlspecialchars($m['unidad_medida']); ?></small>
                                         </td>
                                         <td class="fw-semibold"><?php echo htmlspecialchars($m['solicitante']); ?></td>
-                                        <td><span class="badge bg-dark"><?php echo htmlspecialchars($m['rol_solicitante']); ?></span></td>
-                                        <td>
+                                        <td><span class="badge rounded-pill bg-dark px-2"><?php echo htmlspecialchars($m['rol_solicitante']); ?></span></td>
+                                        <td class="pe-3">
                                             <small class="text-muted">
                                                 <?php if (!empty($m['serie_enfriador'])): ?>
                                                     <strong class="text-dark">[Eq: <?php echo htmlspecialchars($m['serie_enfriador']); ?>]</strong>
@@ -537,25 +608,25 @@ $resMovs = $conn->query($sqlMovs);
     <!-- Modal 1: Alta de Nueva Refacción -->
     <div class="modal fade" id="modalNuevaPieza" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <form method="POST" action="stock_refacciones.php" class="modal-content border-0 shadow">
-                <div class="modal-header text-white" style="background-color: var(--montosa-rojo);">
+            <form method="POST" action="stock_refacciones.php" class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+                <div class="modal-header modal-header-vivo border-0 px-4 py-3">
                     <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle-fill me-2"></i>Dar de Alta Refacción</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body p-4">
                     <input type="hidden" name="accion" value="alta_pieza">
                     <div class="mb-3">
-                        <label class="form-label fw-bold small">CÓDIGO / NÚMERO DE SERIE DE PIEZA (*)</label>
-                        <input type="text" name="codigo_pieza" class="form-control text-uppercase fw-bold" placeholder="Ej: 3000699" required>
+                        <label class="form-label fw-bold small text-secondary">CÓDIGO / NÚMERO DE SERIE DE PIEZA (*)</label>
+                        <input type="text" name="codigo_pieza" class="form-control rounded-3 text-uppercase fw-bold" placeholder="Ej: 3000699" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-bold small">NOMBRE / DESCRIPCIÓN DE REFACCIÓN (*)</label>
-                        <input type="text" name="nombre_pieza" class="form-control" placeholder="Ej: COMPRESOR 1/3 HP R134A" required>
+                        <label class="form-label fw-bold small text-secondary">NOMBRE / DESCRIPCIÓN DE REFACCIÓN (*)</label>
+                        <input type="text" name="nombre_pieza" class="form-control rounded-3" placeholder="Ej: COMPRESOR 1/3 HP R134A" required>
                     </div>
                     <div class="row">
                         <div class="col-6 mb-3">
-                            <label class="form-label fw-bold small">FAMILIA</label>
-                            <input type="text" name="familia" list="listaFamiliasDatalist" class="form-control text-uppercase" value="GENERAL" required>
+                            <label class="form-label fw-bold small text-secondary">FAMILIA</label>
+                            <input type="text" name="familia" list="listaFamiliasDatalist" class="form-control rounded-3 text-uppercase" value="GENERAL" required>
                             <datalist id="listaFamiliasDatalist">
                                 <?php foreach ($familiasUnicas as $fam): ?>
                                     <option value="<?php echo htmlspecialchars($fam); ?>">
@@ -563,8 +634,8 @@ $resMovs = $conn->query($sqlMovs);
                             </datalist>
                         </div>
                         <div class="col-6 mb-3">
-                            <label class="form-label fw-bold small">UNIDAD DE MEDIDA</label>
-                            <select name="unidad_medida" class="form-select">
+                            <label class="form-label fw-bold small text-secondary">UNIDAD DE MEDIDA</label>
+                            <select name="unidad_medida" class="form-select rounded-3">
                                 <option value="Piezas">Piezas</option>
                                 <option value="Metros">Metros</option>
                                 <option value="Litros">Litros</option>
@@ -574,22 +645,22 @@ $resMovs = $conn->query($sqlMovs);
                     </div>
                     <div class="row">
                         <div class="col-4 mb-3">
-                            <label class="form-label fw-bold small">COSTO / PRECIO ($)</label>
-                            <input type="number" name="precio_unitario" class="form-control fw-bold" min="0" step="0.01" value="0.00" required>
+                            <label class="form-label fw-bold small text-secondary">COSTO / PRECIO ($)</label>
+                            <input type="number" name="precio_unitario" class="form-control rounded-3 fw-bold" min="0" step="0.01" value="0.00" required>
                         </div>
                         <div class="col-4 mb-3">
-                            <label class="form-label fw-bold small">CANT. INICIAL (*)</label>
-                            <input type="number" name="cantidad_inicial" class="form-control" min="0" value="1" required>
+                            <label class="form-label fw-bold small text-secondary">CANT. INICIAL (*)</label>
+                            <input type="number" name="cantidad_inicial" class="form-control rounded-3" min="0" value="1" required>
                         </div>
                         <div class="col-4 mb-3">
-                            <label class="form-label fw-bold small">STOCK MÍNIMO</label>
-                            <input type="number" name="stock_minimo" class="form-control" min="0" value="2" required>
+                            <label class="form-label fw-bold small text-secondary">STOCK MÍNIMO</label>
+                            <input type="number" name="stock_minimo" class="form-control rounded-3" min="0" value="2" required>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-montosa-danger fw-bold">Guardar Refacción</button>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-montosa-vivo px-4">Guardar Refacción</button>
                 </div>
             </form>
         </div>
@@ -598,33 +669,33 @@ $resMovs = $conn->query($sqlMovs);
     <!-- Modal 2: Sumar Piezas Nuevas o Editar Stock y Precio -->
     <div class="modal fade" id="modalEditarStock" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <form method="POST" action="stock_refacciones.php" class="modal-content border-0 shadow">
-                <div class="modal-header text-white" style="background-color: var(--montosa-rojo);">
+            <form method="POST" action="stock_refacciones.php" class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+                <div class="modal-header modal-header-vivo border-0 px-4 py-3">
                     <h5 class="modal-title fw-bold"><i class="bi bi-box-arrow-in-down me-2"></i>Actualizar Pieza: <span id="editCodigoTitulo"></span></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body p-4">
                     <input type="hidden" name="accion" value="actualizar_stock">
                     <input type="hidden" name="id_refaccion" id="editIdRefaccion">
 
-                    <div class="alert alert-light border d-flex justify-content-between align-items-center mb-3">
-                        <span class="small fw-bold text-muted">EXISTENCIA ACTUAL EN ALMACÉN:</span>
+                    <div class="rounded-4 border d-flex justify-content-between align-items-center p-3 mb-3" style="background: linear-gradient(160deg, #FFF7F5 0%, #FFF9F2 100%); border-color: rgba(200, 16, 46, 0.18) !important;">
+                        <span class="small fw-bold text-secondary">EXISTENCIA ACTUAL EN ALMACÉN:</span>
                         <span class="fs-4 fw-bold text-success"><span id="editStockActualLabel">0</span> <small class="fs-6 text-muted" id="editUnidadActualLabel">Piezas</small></span>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold small">NOMBRE / DESCRIPCIÓN</label>
-                        <input type="text" name="nombre_pieza" id="editNombrePieza" class="form-control" required>
+                        <label class="form-label fw-bold small text-secondary">NOMBRE / DESCRIPCIÓN</label>
+                        <input type="text" name="nombre_pieza" id="editNombrePieza" class="form-control rounded-3" required>
                     </div>
 
                     <div class="row">
                         <div class="col-4 mb-3">
-                            <label class="form-label fw-bold small">FAMILIA</label>
-                            <input type="text" name="familia" id="editFamiliaPieza" list="listaFamiliasDatalist" class="form-control text-uppercase" required>
+                            <label class="form-label fw-bold small text-secondary">FAMILIA</label>
+                            <input type="text" name="familia" id="editFamiliaPieza" list="listaFamiliasDatalist" class="form-control rounded-3 text-uppercase" required>
                         </div>
                         <div class="col-4 mb-3">
-                            <label class="form-label fw-bold small">UNIDAD</label>
-                            <select name="unidad_medida" id="editUnidadPieza" class="form-select">
+                            <label class="form-label fw-bold small text-secondary">UNIDAD</label>
+                            <select name="unidad_medida" id="editUnidadPieza" class="form-select rounded-3">
                                 <option value="Piezas">Piezas</option>
                                 <option value="Metros">Metros</option>
                                 <option value="Litros">Litros</option>
@@ -632,14 +703,14 @@ $resMovs = $conn->query($sqlMovs);
                             </select>
                         </div>
                         <div class="col-4 mb-3">
-                            <label class="form-label fw-bold small">COSTO / PRECIO ($)</label>
-                            <input type="number" name="precio_unitario" id="editPrecioPieza" class="form-control fw-bold text-primary" min="0" step="0.01" required>
+                            <label class="form-label fw-bold small text-secondary">COSTO / PRECIO ($)</label>
+                            <input type="number" name="precio_unitario" id="editPrecioPieza" class="form-control rounded-3 fw-bold text-primary" min="0" step="0.01" required>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold small">¿QUÉ DESEAS HACER CON LA CANTIDAD?</label>
-                        <select name="tipo_ajuste" id="editTipoAjuste" class="form-select fw-semibold">
+                        <label class="form-label fw-bold small text-secondary">¿QUÉ DESEAS HACER CON LA CANTIDAD?</label>
+                        <select name="tipo_ajuste" id="editTipoAjuste" class="form-select rounded-3 fw-semibold">
                             <option value="sumar">➕ SUMAR unidades nuevas que llegaron al almacén</option>
                             <option value="fijar">✏️ FIJAR cantidad exacta (corregir inventario físico)</option>
                         </select>
@@ -647,23 +718,23 @@ $resMovs = $conn->query($sqlMovs);
 
                     <div class="row">
                         <div class="col-6 mb-3">
-                            <label class="form-label fw-bold small" id="labelCantidadAjuste">UNIDADES A SUMAR (*)</label>
-                            <input type="number" name="cantidad_ajuste" id="editCantidadAjuste" class="form-control fw-bold" min="0" value="1" required>
+                            <label class="form-label fw-bold small text-secondary" id="labelCantidadAjuste">UNIDADES A SUMAR (*)</label>
+                            <input type="number" name="cantidad_ajuste" id="editCantidadAjuste" class="form-control rounded-3 fw-bold" min="0" value="1" required>
                         </div>
                         <div class="col-6 mb-3">
-                            <label class="form-label fw-bold small">STOCK MÍNIMO</label>
-                            <input type="number" name="stock_minimo" id="editStockMinimo" class="form-control" min="0" value="2" required>
+                            <label class="form-label fw-bold small text-secondary">STOCK MÍNIMO</label>
+                            <input type="number" name="stock_minimo" id="editStockMinimo" class="form-control rounded-3" min="0" value="2" required>
                         </div>
                     </div>
 
                     <div class="mb-2">
-                        <label class="form-label fw-bold small">NOTA / OBSERVACIÓN (OPCIONAL)</label>
-                        <input type="text" name="observaciones" class="form-control" placeholder="Ej: Llegó pedido de proveedor / Actualización de costo">
+                        <label class="form-label fw-bold small text-secondary">NOTA / OBSERVACIÓN (OPCIONAL)</label>
+                        <input type="text" name="observaciones" class="form-control rounded-3" placeholder="Ej: Llegó pedido de proveedor / Actualización de costo">
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-montosa-danger fw-bold">Aplicar Cambio</button>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-montosa-vivo px-4">Aplicar Cambio</button>
                 </div>
             </form>
         </div>
@@ -672,28 +743,28 @@ $resMovs = $conn->query($sqlMovs);
     <!-- Modal 3: Registrar Vale Manual desde Web (Puesto fijo Administrativo + Autocompletado Inteligente) -->
     <div class="modal fade" id="modalValeWeb" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <form method="POST" action="stock_refacciones.php" id="formModalValeWeb" class="modal-content border-0 shadow">
-                <div class="modal-header bg-dark text-white">
+            <form method="POST" action="stock_refacciones.php" id="formModalValeWeb" class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+                <div class="modal-header modal-header-vivo border-0 px-4 py-3">
                     <h5 class="modal-title fw-bold"><i class="bi bi-receipt-cutoff text-warning me-2"></i>Registrar Salida por Vale</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body p-4">
                     <input type="hidden" name="accion" value="registrar_vale_web">
                     <input type="hidden" name="items_vale_json" id="itemsValeWebJson">
 
                     <!-- Datos generales del vale -->
                     <div class="row">
                         <div class="col-md-4 mb-3">
-                            <label class="form-label fw-bold small">FOLIO DE VALE (*)</label>
-                            <input type="text" name="folio_vale" class="form-control text-uppercase fw-bold" placeholder="Ej: 59942" required>
+                            <label class="form-label fw-bold small text-secondary">FOLIO DE VALE (*)</label>
+                            <input type="text" name="folio_vale" class="form-control rounded-3 text-uppercase fw-bold" placeholder="Ej: 59942" required>
                         </div>
                         <div class="col-md-4 mb-3">
-                            <label class="form-label fw-bold small">QUIÉN SOLICITA (*)</label>
-                            <input type="text" name="solicitante" class="form-control" placeholder="Nombre completo" required>
+                            <label class="form-label fw-bold small text-secondary">QUIÉN SOLICITA (*)</label>
+                            <input type="text" name="solicitante" class="form-control rounded-3" placeholder="Nombre completo" required>
                         </div>
                         <div class="col-md-4 mb-3">
-                            <label class="form-label fw-bold small">PUESTO / ÁREA (*)</label>
-                            <select name="rol_solicitante" class="form-select fw-semibold" required>
+                            <label class="form-label fw-bold small text-secondary">PUESTO / ÁREA (*)</label>
+                            <select name="rol_solicitante" class="form-select rounded-3 fw-semibold" required>
                                 <option value="Administrativo" selected>Administrativo</option>
                             </select>
                         </div>
@@ -701,19 +772,19 @@ $resMovs = $conn->query($sqlMovs);
 
                     <div class="row">
                         <div class="col-md-5 mb-3">
-                            <label class="form-label fw-bold small">N° SERIE ENFRIADOR (OPCIONAL)</label>
-                            <input type="text" name="serie_enfriador" class="form-control text-uppercase" placeholder="Ej: 681140305850">
+                            <label class="form-label fw-bold small text-secondary">N° SERIE ENFRIADOR (OPCIONAL)</label>
+                            <input type="text" name="serie_enfriador" class="form-control rounded-3 text-uppercase" placeholder="Ej: 681140305850">
                         </div>
                         <div class="col-md-7 mb-3">
-                            <label class="form-label fw-bold small">OBSERVACIONES / MODELO</label>
-                            <input type="text" name="observaciones" class="form-control" placeholder="Ej: CCV 192 - Cambio por falla...">
+                            <label class="form-label fw-bold small text-secondary">OBSERVACIONES / MODELO</label>
+                            <input type="text" name="observaciones" class="form-control rounded-3" placeholder="Ej: CCV 192 - Cambio por falla...">
                         </div>
                     </div>
 
                     <!-- Buscador Inteligente con Autocompletado -->
-                    <div class="p-3 bg-light rounded border mb-3">
+                    <div class="p-3 rounded-4 border mb-3" style="background: linear-gradient(160deg, #FFF7F5 0%, #FFF9F2 100%); border-color: rgba(200, 16, 46, 0.18) !important;">
                         <div class="d-flex justify-content-between align-items-center mb-2">
-                            <label class="form-label fw-bold small text-montosa m-0">
+                            <label class="form-label fw-bold small titulo-gradiente m-0">
                                 <i class="bi bi-search me-1"></i> BUSCAR Y AGREGAR REFACCIÓN AL VALE
                             </label>
                             <div class="form-check form-switch m-0">
@@ -724,13 +795,13 @@ $resMovs = $conn->query($sqlMovs);
 
                         <div class="position-relative mb-2">
                             <div class="input-group">
-                                <span class="input-group-text bg-white"><i class="bi bi-upc-scan text-danger"></i></span>
+                                <span class="input-group-text bg-white rounded-start-3"><i class="bi bi-upc-scan text-danger"></i></span>
                                 <input type="text" id="inputAutoRefaccionWeb" class="form-control fw-semibold"
                                        placeholder="Escribe el nombre (ej. cable alimentacion) o código..."
                                        autocomplete="off"
                                        oninput="buscarSugerenciasWeb()"
                                        onfocus="buscarSugerenciasWeb()">
-                                <button type="button" class="btn btn-outline-secondary" onclick="limpiarSeleccionWeb()" title="Limpiar">
+                                <button type="button" class="btn btn-outline-secondary rounded-end-3" onclick="limpiarSeleccionWeb()" title="Limpiar">
                                     <i class="bi bi-x-lg"></i>
                                 </button>
                             </div>
@@ -738,21 +809,21 @@ $resMovs = $conn->query($sqlMovs);
                         </div>
 
                         <!-- Tarjeta automática de confirmación de pieza seleccionada -->
-                        <div id="tarjetaSeleccionWeb" class="alert alert-success py-2 px-3 mb-2 d-none d-flex justify-content-between align-items-center">
+                        <div id="tarjetaSeleccionWeb" class="alert alert-success rounded-3 py-2 px-3 mb-2 d-none d-flex justify-content-between align-items-center">
                             <div>
                                 <div class="fw-bold small text-dark" id="selWebTitulo"></div>
                                 <small class="text-success fw-bold" id="selWebStock"></small>
                             </div>
-                            <span class="badge bg-success"><i class="bi bi-check-lg"></i> Seleccionada</span>
+                            <span class="badge rounded-pill bg-success"><i class="bi bi-check-lg"></i> Seleccionada</span>
                         </div>
 
                         <div class="row g-2 align-items-end">
                             <div class="col-md-4 col-5">
-                                <label class="form-label fw-bold small mb-1">CANTIDAD</label>
-                                <input type="number" id="cantidadPartidaWeb" class="form-control fw-bold text-center" min="1" value="1">
+                                <label class="form-label fw-bold small text-secondary mb-1">CANTIDAD</label>
+                                <input type="number" id="cantidadPartidaWeb" class="form-control rounded-3 fw-bold text-center" min="1" value="1">
                             </div>
                             <div class="col-md-8 col-7">
-                                <button type="button" onclick="agregarPartidaWeb()" class="btn btn-dark w-100 fw-bold">
+                                <button type="button" onclick="agregarPartidaWeb()" class="btn btn-dark rounded-pill w-100 fw-bold">
                                     <i class="bi bi-plus-lg text-warning me-1"></i> Agregar Refacción al Vale
                                 </button>
                             </div>
@@ -761,15 +832,15 @@ $resMovs = $conn->query($sqlMovs);
 
                     <!-- Tabla previa de partidas agregadas -->
                     <div>
-                        <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="fw-bold small text-dark">PARTIDAS EN ESTE VALE:</span>
-                            <span class="badge bg-danger" id="contadorPartidasWeb">0 partidas</span>
+                            <span class="badge rounded-pill px-3 text-white" id="contadorPartidasWeb" style="background: linear-gradient(90deg, #C8102E 0%, #FF6B00 100%);">0 partidas</span>
                         </div>
-                        <div class="table-responsive border rounded">
+                        <div class="table-responsive border rounded-3 overflow-hidden">
                             <table class="table table-sm align-middle mb-0">
                                 <thead class="table-light">
                                     <tr>
-                                        <th>CÓDIGO</th>
+                                        <th class="ps-3">CÓDIGO</th>
                                         <th>DESCRIPCIÓN</th>
                                         <th class="text-center">CANTIDAD</th>
                                         <th class="text-center" style="width: 60px;">QUITAR</th>
@@ -784,9 +855,9 @@ $resMovs = $conn->query($sqlMovs);
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-montosa-danger fw-bold">Registrar Vale y Descontar Stock</button>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-montosa-vivo px-4">Registrar Vale y Descontar Stock</button>
                 </div>
             </form>
         </div>
@@ -898,8 +969,8 @@ $resMovs = $conn->query($sqlMovs);
             lista.innerHTML = resultados.map(it => {
                 const disp = obtenerDispRealWeb(it);
                 const badgeDisp = disp > 0
-                    ? `<span class="badge bg-success-subtle text-success border border-success">Disp: ${disp} ${it.unidad}</span>`
-                    : `<span class="badge bg-secondary">Sin stock</span>`;
+                    ? `<span class="badge rounded-pill bg-success-subtle text-success border border-success">Disp: ${disp} ${it.unidad}</span>`
+                    : `<span class="badge rounded-pill bg-secondary">Sin stock</span>`;
                 return `
                     <div class="autocomplete-item d-flex justify-content-between align-items-center" onclick="seleccionarRefaccionWeb(${it.id})">
                         <div>
@@ -1010,11 +1081,11 @@ $resMovs = $conn->query($sqlMovs);
 
             tbody.innerHTML = partidasValeWeb.map((p, idx) => `
                 <tr>
-                    <td class="fw-bold text-montosa">${p.codigo}</td>
+                    <td class="ps-3 fw-bold text-montosa">${p.codigo}</td>
                     <td class="small fw-semibold">${p.nombre}</td>
                     <td class="text-center fw-bold">${p.cantidad} <small class="text-muted">${p.unidad}</small></td>
                     <td class="text-center">
-                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="quitarPartidaWeb(${idx})">
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" onclick="quitarPartidaWeb(${idx})">
                             <i class="bi bi-trash"></i>
                         </button>
                     </td>
