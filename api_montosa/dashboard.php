@@ -137,12 +137,17 @@ function badgeEstatus($id, $nombre) {
         }
         .card-counter { 
             border-radius: 8px; 
-            border: none; 
+            border: 2px solid transparent; 
             border-top: 4px solid var(--montosa-rojo);
             box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            transition: transform 0.2s;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            user-select: none;
         }
-        .card-counter:hover { transform: translateY(-3px); }
+        .card-counter:hover { 
+            transform: translateY(-3px); 
+            box-shadow: 0 6px 14px rgba(200, 16, 46, 0.14);
+        }
         .btn-montosa-danger {
             background-color: var(--montosa-rojo);
             color: white;
@@ -220,14 +225,26 @@ function badgeEstatus($id, $nombre) {
             </div>
         <?php endif; ?>
         
-        <h5 class="mb-3 text-secondary fw-bold"><i class="bi bi-speedometer2 me-1"></i> RESUMEN OPERATIVO DEL TALLER</h5>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="m-0 text-secondary fw-bold"><i class="bi bi-speedometer2 me-1"></i> RESUMEN OPERATIVO DEL TALLER</h5>
+            <small class="text-muted"><i class="bi bi-funnel-fill text-danger me-1"></i> Clic en una tarjeta para filtrar por estatus</small>
+        </div>
+
         <div class="row mb-4">
             <?php if($resEstatus && $resEstatus->num_rows > 0): ?>
-                <?php while($row = $resEstatus->fetch_assoc()): ?>
+                <?php while($row = $resEstatus->fetch_assoc()): 
+                    $idEstCard = (int)$row['id_estatus'];
+                    $nombreEstCard = strtoupper($row['nombre_estatus']);
+                ?>
                     <div class="col-xl col-md-3 col-sm-4 col-6 mb-3">
-                        <div class="card card-counter bg-white p-3 text-center h-100">
-                            <small class="text-muted fw-bold d-block text-truncate" title="<?php echo htmlspecialchars(strtoupper($row['nombre_estatus'])); ?>">
-                                <?php echo htmlspecialchars(strtoupper($row['nombre_estatus'])); ?>
+                        <div class="card card-counter bg-white p-3 text-center h-100"
+                             role="button"
+                             tabindex="0"
+                             data-estatus-card="<?php echo $idEstCard; ?>"
+                             data-estatus-nombre="<?php echo htmlspecialchars($nombreEstCard); ?>"
+                             onclick="toggleFiltroEstatus(<?php echo $idEstCard; ?>, '<?php echo htmlspecialchars($nombreEstCard, ENT_QUOTES, 'UTF-8'); ?>')">
+                            <small class="text-muted fw-bold d-block text-truncate" title="<?php echo htmlspecialchars($nombreEstCard); ?>">
+                                <?php echo htmlspecialchars($nombreEstCard); ?>
                             </small>
                             <h2 class="fw-bold mb-0 text-montosa mt-1"><?php echo $row['total']; ?></h2>
                         </div>
@@ -238,7 +255,22 @@ function badgeEstatus($id, $nombre) {
 
         <div class="card shadow-sm border-0 rounded-3 mb-5">
             <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom">
-                <h5 class="m-0 fw-bold text-dark"><i class="bi bi-journal-check text-montosa me-2"></i> Control de Equipos en Taller</h5>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <h5 class="m-0 fw-bold text-dark"><i class="bi bi-journal-check text-montosa me-2"></i> Control de Equipos en Taller</h5>
+                    
+                    <!-- Píldora Bootstrap de Filtro de Estatus Activo -->
+                    <div id="indicadorFiltroEstatus" class="d-none align-items-center gap-2">
+                        <span class="badge rounded-pill bg-danger fs-6 px-3 py-2 d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-funnel-fill"></i>
+                            <span id="textoFiltroEstatus"></span>
+                            <button type="button" class="btn-close btn-close-white" style="font-size: 0.65rem;" onclick="limpiarFiltroEstatus()" title="Quitar filtro"></button>
+                        </span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill fw-semibold" onclick="limpiarFiltroEstatus()">
+                            Ver todos
+                        </button>
+                    </div>
+                </div>
+
                 <div style="min-width: 280px;">
                     <input type="text" id="buscador" class="form-control form-control-sm border-2" placeholder="🔍 Buscar serie, ubicación, técnico o estatus...">
                 </div>
@@ -274,7 +306,7 @@ function badgeEstatus($id, $nombre) {
                                     $fechaIso = !empty($e['fecha_equipos']) ? date('Y-m-d', strtotime($e['fecha_equipos'])) : '';
                                     $modeloUpper = strtoupper($e['modelo'] ?? '');
                                 ?>
-                                    <tr>
+                                    <tr data-estatus="<?php echo (int)$e['id_estatus']; ?>">
                                         <td class="ps-3"><small class="fw-semibold"><?php echo !empty($e['fecha_equipos']) ? date('d/m/Y', strtotime($e['fecha_equipos'])) : '-'; ?></small></td>
                                         <td>
                                             <span class="badge bg-dark text-white">
@@ -529,6 +561,7 @@ function badgeEstatus($id, $nombre) {
         }
 
         let modalAbierto = false;
+        let estatusActivo = null;
         const modalEl = document.getElementById('modalDetalleEquipo');
         modalEl.addEventListener('shown.bs.modal', () => { modalAbierto = true; });
         modalEl.addEventListener('hidden.bs.modal', () => { modalAbierto = false; });
@@ -597,23 +630,73 @@ function badgeEstatus($id, $nombre) {
             return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
         }
 
-        document.getElementById('buscador').addEventListener('keyup', function() {
-            let filter = quitarAcentos(this.value);
-            let rows = document.querySelectorAll('#tablaEquipos tbody tr');
+        function aplicarFiltrosTabla() {
+            const filter = quitarAcentos(document.getElementById('buscador').value);
+            const rows = document.querySelectorAll('#tablaEquipos tbody tr');
+
             rows.forEach(row => {
-                // Filtra por todas las columnas excepto OBSERVACIONES (índice 8) y ACCIONES (índice 10)
-                let textoFiltrable = Array.from(row.cells)
+                // 1. Validar filtro por estatus (si hay tarjeta activa)
+                const rowEstatus = parseInt(row.dataset.estatus || '0', 10);
+                const coincideEstatus = (estatusActivo === null) || (rowEstatus === estatusActivo);
+
+                // 2. Validar buscador de texto (ignorando OBSERVACIONES [8] y ACCIONES [10])
+                const textoFiltrable = Array.from(row.cells)
                     .filter((_, idx) => idx !== 8 && idx !== 10)
                     .map(td => td.textContent)
                     .join(' ');
-                row.style.display = quitarAcentos(textoFiltrable).includes(filter) ? '' : 'none';
+                const coincideTexto = quitarAcentos(textoFiltrable).includes(filter);
+
+                row.style.display = (coincideEstatus && coincideTexto) ? '' : 'none';
             });
-        });
+        }
+
+        function toggleFiltroEstatus(idEstatus, nombreEstatus) {
+            if (estatusActivo === idEstatus) {
+                limpiarFiltroEstatus();
+                return;
+            }
+
+            estatusActivo = idEstatus;
+
+            // Resaltar con clases Bootstrap la tarjeta seleccionada
+            document.querySelectorAll('[data-estatus-card]').forEach(card => {
+                const esActiva = parseInt(card.dataset.estatusCard, 10) === idEstatus;
+                card.classList.toggle('bg-white', !esActiva);
+                card.classList.toggle('bg-danger-subtle', esActiva);
+                card.classList.toggle('border-danger', esActiva);
+                card.classList.toggle('shadow', esActiva);
+            });
+
+            // Mostrar píldora Bootstrap de filtro activo junto al título de la tabla
+            const indicador = document.getElementById('indicadorFiltroEstatus');
+            document.getElementById('textoFiltroEstatus').textContent = nombreEstatus;
+            indicador.classList.remove('d-none');
+            indicador.classList.add('d-flex');
+
+            aplicarFiltrosTabla();
+        }
+
+        function limpiarFiltroEstatus() {
+            estatusActivo = null;
+
+            document.querySelectorAll('[data-estatus-card]').forEach(card => {
+                card.classList.add('bg-white');
+                card.classList.remove('bg-danger-subtle', 'border-danger', 'shadow');
+            });
+
+            const indicador = document.getElementById('indicadorFiltroEstatus');
+            indicador.classList.add('d-none');
+            indicador.classList.remove('d-flex');
+
+            aplicarFiltrosTabla();
+        }
+
+        document.getElementById('buscador').addEventListener('keyup', aplicarFiltrosTabla);
 
         // Actualizar cada 60 segundos conservando la posición exacta donde estás viendo
         setInterval(function() {
             const buscador = document.getElementById('buscador');
-            if (!modalAbierto && document.activeElement !== buscador && buscador.value.trim() === '') {
+            if (!modalAbierto && estatusActivo === null && document.activeElement !== buscador && buscador.value.trim() === '') {
                 sessionStorage.setItem('montosa_scroll_y', window.scrollY);
                 window.location.href = 'dashboard.php';
             }
